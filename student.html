@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.1.0 -->
+<!-- v1.2.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>學生專區｜新光醫院職能治療實習</title>
-<script src="config.js?v=1.1.0"></script>
+<script src="config.js?v=1.2.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>:root{
   --bg:#f4f6f5; --card:#fff; --ink:#1d2b28; --muted:#6b7a76; --line:#e2e8e6;
@@ -105,6 +105,9 @@ details.card summary{cursor:pointer;font-weight:600}
 .punch small{font-weight:400;font-size:12.5px;opacity:.9}
 .punch.in{background:linear-gradient(160deg,#14937f,#0f7b6c)} .punch.out{background:linear-gradient(160deg,#3b6fb6,#2b5a9a);box-shadow:0 6px 16px rgba(43,90,154,.25)}
 .punch:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+.punch.big{width:100%;margin-top:14px;padding:26px 8px;font-size:28px;border-radius:22px}.punch.big small{font-size:14px}
+.qlinks{display:flex;flex-direction:column;gap:10px;margin-top:4px}.qlinks a{display:block;text-align:center;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--pri);font-weight:700;text-decoration:none;cursor:pointer}
+.qalt{text-align:center;margin:12px 0 0;font-size:14px}.qalt a{color:var(--muted);text-decoration:underline;cursor:pointer}
 .loc{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;background:#f1f4f3;font-size:14px}
 .loc.in{background:var(--ok-soft);color:#14593a} .loc.out{background:var(--bad-soft);color:#8a2a20}
 .loc .dot{width:10px;height:10px;border-radius:50%;background:#aab4b1;flex:none}
@@ -131,7 +134,7 @@ body.ro .wr{display:none!important}.roonly{display:none}body.ro .roonly{display:
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.1.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.2.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -1388,11 +1391,12 @@ function seedResources(db, today) {
 }
 </script>
 <script>
-var ME = null, TAB = 'punch', clockTimer = null, LEAVE_PRESET = null;
+/* 預設分頁：行事曆（圖文選單「學生專區」也帶 ?tab=calendar）；「簽到退」按鈕帶 ?tab=quick 直達精簡打卡頁 */
+var ME = null, TAB = 'calendar', clockTimer = null, LEAVE_PRESET = null;
 
 async function boot() {
   $('#app').innerHTML = loadingHtml('正在登入 LINE…');
-  try { await initAuth('student'); TAB = initialTab(['punch', 'leave', 'calendar', 'knowledge', 'records', 'rules']) || TAB; await reloadMe(); render(); }
+  try { await initAuth('student'); TAB = initialTab(['quick', 'punch', 'leave', 'calendar', 'knowledge', 'records', 'rules']) || TAB; await reloadMe(); render(); }
   catch (e) { $('#app').innerHTML = '<div class="wrap"><div class="card"><h2>無法開啟</h2><p class="muted">' + esc(e.message) + '</p><button class="btn" onclick="location.reload()">重新整理</button></div></div>'; }
 }
 async function reloadMe() { ME = await api('me'); App.config = ME.config; if (ME.admin && !ME.student) await loadTeacherView(); }
@@ -1414,11 +1418,12 @@ function teacherBar() {
 
 function shell(inner) {
   var name = ME.student ? ME.student.name + '・' + (ME.student.year || '') + '-' + (ME.student.batch || '') + ' ' + (ME.student.domain || '') : (ME.lineName || '');
-  return demoBar(DEMO ? '<br>模擬：<select id="simWho"><option value="Udemo-student">已登入的學生</option><option value="Udemo-teacher">教師（進入學生專區）</option><option value="Udemo-new">新的 LINE 帳號（首次登入）</option><option value="Uold1">往梯學生</option></select> <select id="simLoc"><option value="in">在院區內</option><option value="out">在院區外</option><option value="real">使用真實定位</option></select>' : '') +
+  var quick = TAB === 'quick';
+  return demoBar(DEMO ? '<br>入口：<select id="simEntry"><option value="calendar">學生專區</option><option value="quick">簽到退</option></select> 模擬：<select id="simWho"><option value="Udemo-student">已登入的學生</option><option value="Udemo-teacher">教師（進入學生專區）</option><option value="Udemo-new">新的 LINE 帳號（首次登入）</option><option value="Uold1">往梯學生</option></select> <select id="simLoc"><option value="in">在院區內</option><option value="out">在院區外</option><option value="real">使用真實定位</option></select>' : '') +
     (ME.teacherView ? teacherBar() : '') +
-    '<header class="top"><div class="inner"><h1>學生專區' + (ME.teacherView ? '（教師檢視）' : '') + '<small>' + esc(ME.config.siteName) + '・' + esc(ME.config.programName) + '</small></h1><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">' + esc(name) + '</span></div></header>' +
+    '<header class="top"><div class="inner"><h1>' + (quick ? '簽到退' : '學生專區') + (ME.teacherView ? '（教師檢視）' : '') + '<small>' + esc(ME.config.siteName) + '・' + esc(ME.config.programName) + '</small></h1><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">' + esc(name) + '</span></div></header>' +
     '<div class="wrap" id="main">' + inner + '</div>' +
-    (ME.student ? '<nav class="tabs">' + [['punch', '⏱', '打卡'], ['leave', '📝', '請假'], ['calendar', '🗓', '行事曆'], ['knowledge', '📚', '專業知識'], ['records', '📊', '紀錄']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '"><span class="ico">' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</nav>' : '');
+    (ME.student && !quick ? '<nav class="tabs">' + [['punch', '⏱', '打卡'], ['leave', '📝', '請假'], ['calendar', '🗓', '行事曆'], ['knowledge', '📚', '專業知識'], ['records', '📊', '紀錄']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '"><span class="ico">' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</nav>' : '');
 }
 function render() {
   clearInterval(clockTimer);
@@ -1426,7 +1431,7 @@ function render() {
   if (ME.teacherView && !ME.student) { $('#app').innerHTML = shell('<div class="card empty">目前沒有當梯學生。請先到教師專區的學生名單新增。</div>'); wireCommon(); return; }
   if (!ME.student) { $('#app').innerHTML = shell(bindView()); wireBind(); wireCommon(); return; }
   $('#app').innerHTML = shell(''); wireCommon();
-  ({ punch: renderPunch, leave: renderLeave, calendar: renderCalendar, knowledge: renderKnowledge, records: renderRecords, rules: renderRecords })[TAB]();
+  ({ quick: renderQuick, punch: renderPunch, leave: renderLeave, calendar: renderCalendar, knowledge: renderKnowledge, records: renderRecords, rules: renderRecords })[TAB]();
 }
 function go(tab) { TAB = tab; render(); window.scrollTo(0, 0); }
 function wireCommon() {
@@ -1434,6 +1439,7 @@ function wireCommon() {
   var sw = $('#simWho'); if (sw) { sw.value = App.ctx.userId.indexOf('Udemo-new') === 0 ? 'Udemo-new' : App.ctx.userId; sw.onchange = async function () { TM = { list: null, sid: '' }; App.ctx = { userId: sw.value === 'Udemo-new' ? 'Udemo-new' + Date.now() : sw.value, lineName: sw.value === 'Udemo-new' ? '新同學' : sw.value === 'Udemo-teacher' ? '示範老師' : '' }; await reloadMe(); TAB = 'punch'; render(); }; }
   if ($('#tmSel')) $('#tmSel').onchange = async function () { TM.sid = this.value; await loadTeacherView(); render(); };
   if ($('#toT')) $('#toT').onclick = function () { goZone('teacher'); };
+  var se = $('#simEntry'); if (se) { se.value = TAB === 'quick' ? 'quick' : 'calendar'; se.onchange = function () { go(se.value); }; }
   var sl = $('#simLoc'); if (sl) { sl.value = App.simLoc; sl.onchange = function () { App.simLoc = sl.value; }; }
 }
 
@@ -1470,17 +1476,47 @@ function wireBind() {
   };
 }
 
-/* ---------- 打卡 ---------- */
-function renderPunch() {
-  var p = ME.todayPunches || [], c = ME.config;
+/* ---------- 打卡共用 ---------- */
+/** 今日簽到（最早一筆）與簽退（最後一筆）時間 */
+function todayInOut() {
+  var p = ME.todayPunches || [];
   var ins = p.filter(function (x) { return x.type === 'IN'; }), outs = p.filter(function (x) { return x.type === 'OUT'; });
-  var inT = ins.length ? ins.map(function (x) { return x.time; }).sort()[0] : '', outT = outs.length ? outs.map(function (x) { return x.time; }).sort().pop() : '';
+  return { inT: ins.length ? ins.map(function (x) { return x.time; }).sort()[0] : '', outT: outs.length ? outs.map(function (x) { return x.time; }).sort().pop() : '' };
+}
+function clockCardHtml(inT, outT) {
+  return '<div class="clock"><div class="t" id="clk">--:--:--</div><div class="d" id="clkd"></div></div>' +
+    '<div class="today"><div><span>簽到</span><b>' + (inT || '—') + '</b></div><div><span>簽退</span><b>' + (outT || '—') + '</b></div></div>';
+}
+function locHtml() {
+  return '<div class="loc wr" id="loc"><span class="dot"></span><span class="grow" id="locTxt">📍 按下簽到或簽退時，才會取得一次手機位置，只用來確認是否在院區內' + (ME.config.storeCoords ? '' : '，系統只記錄與院區的距離，不保存你的座標') + '。</span></div>';
+}
+var RO_PUNCH_HINT = '<p class="roonly hint" style="margin-top:12px">教師檢視模式只能查看，不能代學生打卡、請假或報備。需要補登或處理，請到教師專區的學生明細。</p>';
+
+/* ---------- 簽到退（圖文選單「簽到退」直達）：一顆大按鈕，自動判斷該簽到或簽退 ---------- */
+function renderQuick() {
+  var t = todayInOut(), c = ME.config, type = t.inT ? 'OUT' : 'IN';
+  var label = type === 'IN' ? '簽到' : '簽退';
+  var note = type === 'IN' ? c.workStart + ' 報到' : (t.outT ? '上次 ' + t.outT + '（可再簽退，以最後一次為準）' : '已於 ' + t.inT + ' 簽到・離院時按');
   $('#main').innerHTML = alertsHtml(ME.ledger) +
-    '<div class="card"><div class="clock"><div class="t" id="clk">--:--:--</div><div class="d" id="clkd"></div></div>' +
-    '<div class="today"><div><span>簽到</span><b>' + (inT || '—') + '</b></div><div><span>簽退</span><b>' + (outT || '—') + '</b></div></div>' +
+    '<div class="card">' + clockCardHtml(t.inT, t.outT) + '<div style="margin-top:14px">' + locHtml() + '</div>' + RO_PUNCH_HINT +
+    '<button class="punch big wr ' + (type === 'IN' ? 'in' : 'out') + '" id="qGo" data-type="' + type + '">' + label + '<small>' + esc(note) + '</small></button>' +
+    (type === 'IN' ? '<p class="qalt wr"><a id="qAlt">今天不用簽到，直接簽退</a></p>' : '') +
+    '<p class="muted small" style="margin:12px 0 0">必須在院區範圍內才能打卡。第一次使用時，LINE 會詢問是否允許使用位置，請選「允許」。</p></div>' +
+    '<div class="qlinks"><a id="qReport" class="wr">忘記打卡／誤打卡？向老師報備 ›</a><a id="qZone">前往學生專區（行事曆・請假・紀錄）›</a></div>';
+  tickClock(); clockTimer = setInterval(tickClock, 1000);
+  $('#qGo').onclick = function () { doPunch(this.dataset.type, this); };
+  if ($('#qAlt')) $('#qAlt').onclick = function () { doPunch('OUT', $('#qGo')); };
+  $('#qReport').onclick = function () { go('punch'); };
+  $('#qZone').onclick = function () { go('calendar'); };
+}
+
+/* ---------- 打卡（學生專區的打卡分頁） ---------- */
+function renderPunch() {
+  var c = ME.config, t = todayInOut(), inT = t.inT, outT = t.outT;
+  $('#main').innerHTML = alertsHtml(ME.ledger) +
+    '<div class="card">' + clockCardHtml(inT, outT) +
     '<p class="muted small" style="margin:10px 0 0;text-align:center">' + esc(c.workStart) + ' 報到・' + esc(c.meeting) + ' 晨會・' + esc(c.workEnd) + ' 離院<br>遲到每 ' + c.lateUnitMin + ' 分鐘（含未滿）需補實習 ' + c.lateUnitHours + ' 小時</p></div>' +
-    '<div class="card"><div class="loc wr" id="loc"><span class="dot"></span><span class="grow" id="locTxt">📍 按下簽到或簽退時，才會取得一次手機位置，只用來確認是否在院區內' + (ME.config.storeCoords ? '' : '，系統只記錄與院區的距離，不保存你的座標') + '。</span></div>' +
-    '<p class="roonly hint" style="margin-top:12px">教師檢視模式只能查看，不能代學生打卡、請假或報備。需要補登或處理，請到教師專區的學生明細。</p>' +
+    '<div class="card">' + locHtml() + RO_PUNCH_HINT +
     '<div class="punchrow wr"><button class="punch in" id="pIn"' + (inT ? ' disabled' : '') + '>簽到<small>' + (inT ? '已於 ' + inT + ' 簽到' : '報到') + '</small></button>' +
     '<button class="punch out" id="pOut">簽退<small>' + (outT ? '上次 ' + outT + '（可再簽退）' : '離院') + '</small></button></div>' +
     '<p class="muted small" style="margin:12px 0 0">必須在院區範圍內才能打卡。第一次使用時，LINE 會詢問是否允許使用位置，請選「允許」。</p></div>' +
