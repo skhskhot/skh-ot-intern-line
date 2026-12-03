@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!-- v1.1.0 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>學生專區｜新光醫院職能治療實習</title>
+<script src="config.js?v=1.1.0"></script>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
+<style>:root{
+  --bg:#f4f6f5; --card:#fff; --ink:#1d2b28; --muted:#6b7a76; --line:#e2e8e6;
+  --pri:#0f7b6c; --pri-ink:#fff; --pri-soft:#e3f2ef;
+  --ok:#1f8a4c; --ok-soft:#e5f5ec; --warn:#b26a00; --warn-soft:#fff3dc;
+  --bad:#c0392b; --bad-soft:#fdebe9; --info:#2b6cb0; --info-soft:#e8f0fb;
+  --radius:14px; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 96px}
+.wrap.wide{max-width:1100px}
+header.top{background:var(--pri);color:var(--pri-ink);padding:14px 16px 16px}
+header.top .inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:17px;margin:0;font-weight:700;flex:1}
+header.top small{opacity:.85;font-size:12.5px;display:block;font-weight:400}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;background:var(--pri-soft);color:var(--pri);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--info-soft);color:var(--info)}
+.pill.mute{background:#eef1f0;color:var(--muted)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:12px 0}
+.card h2{font-size:15.5px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--pri);color:#fff;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.btn.light{background:var(--pri-soft);color:var(--pri)}
+.btn.danger{background:var(--bad)} .btn.ok{background:var(--ok)} .btn.warn{background:var(--warn)}
+.btn.sm{padding:6px 11px;font-size:13.5px;border-radius:8px}
+.btn.block{width:100%}
+label.f{display:block;margin:10px 0 4px;font-size:13.5px;color:var(--muted)}
+input.in,select.in,textarea.in{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none}
+input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+textarea.in{min-height:84px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.tabs button{flex:1;border:0;background:none;padding:10px 0 9px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
+.tabs button .ico{font-size:20px;line-height:1}
+.tabs button.on{color:var(--pri);font-weight:700}
+.toptabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15;overflow-x:auto;white-space:nowrap}
+.toptabs .inner{max-width:1100px;margin:0 auto;display:flex}
+.toptabs button{border:0;background:none;padding:12px 14px;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;cursor:pointer;flex:none;position:relative}
+.toptabs button.on{color:var(--pri);border-color:var(--pri)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}
+.list .item{display:flex;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.empty{text-align:center;color:var(--muted);padding:22px 0;font-size:14px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+table.t th{font-size:12.5px;color:var(--muted);font-weight:600;background:#fafcfb;position:sticky;top:0}
+table.t tr.click{cursor:pointer} table.t tr.click:hover td{background:#f6faf9}
+table.t td.num,table.t th.num{text-align:right}
+.scroll{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+.stat{background:var(--card);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:24px;line-height:1.2}
+.stat span{font-size:12.5px;color:var(--muted)}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-120%);background:#1d2b28;color:#fff;padding:11px 18px;border-radius:12px;z-index:100;transition:transform .25s;max-width:90vw;font-size:14.5px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#toast.show{transform:translateX(-50%) translateY(0)} #toast.bad{background:var(--bad)} #toast.ok{background:var(--ok)}
+.modal-bg{position:fixed;inset:0;background:rgba(10,20,18,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.modal-bg{align-items:center}}
+.modal{background:#fff;width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px}
+@media(min-width:700px){.modal{border-radius:18px}}
+.modal h3{margin:0 0 6px;font-size:17px;display:flex;align-items:center;gap:8px}
+.modal .x{margin-left:auto;border:0;background:#eef1f0;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:16px}
+.loading{display:flex;align-items:center;justify-content:center;min-height:50vh;flex-direction:column;gap:12px;color:var(--muted)}
+.spin{width:30px;height:30px;border:3px solid var(--pri-soft);border-top-color:var(--pri);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.demo-bar{background:#fff7e0;color:#7a5600;font-size:13px;padding:7px 14px;text-align:center;border-bottom:1px solid #f0dfa8}
+.demo-bar select{font-size:13px;padding:2px 4px;border-radius:6px;border:1px solid #e0c97a;background:#fff}
+.seg{display:inline-flex;background:#eef1f0;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13.5px}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hint{background:var(--info-soft);color:#21507f;border-radius:10px;padding:10px 12px;font-size:13.5px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;background:#f1f4f3;padding:2px 7px;border-radius:6px}
+
+.alert{border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px}
+.alert.stop{background:var(--bad-soft);color:#8a2a20;font-weight:600}.alert.warn{background:var(--warn-soft);color:#7a4a00}.alert.info{background:var(--info-soft);color:#21507f}
+table.ledger td{white-space:normal}table.ledger td.num{white-space:nowrap}table.ledger td:first-child{white-space:nowrap}table.ledger tr.sum td{background:#f6faf9}
+.rules{white-space:pre-wrap;font-size:14px;line-height:1.7;background:#f7f9f8;border-radius:10px;padding:12px 14px}
+details.card summary{cursor:pointer;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;background:#f1f4f3;border-radius:7px;padding:2px 4px 2px 8px;margin:2px 4px 2px 0}
+.chip.void{text-decoration:line-through;color:var(--muted)}
+.chip button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 4px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:10px;background:var(--warn-soft);padding:10px 12px;border-radius:10px}
+.check input{margin-top:4px;width:18px;height:18px;flex:none}
+
+.clock{text-align:center;padding:6px 0 2px}
+.clock .t{font-size:46px;font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1}
+.clock .d{color:var(--muted);font-size:14px}
+.punchrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.punch{border:0;border-radius:18px;padding:18px 8px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 6px 16px rgba(15,123,108,.25)}
+.punch small{font-weight:400;font-size:12.5px;opacity:.9}
+.punch.in{background:linear-gradient(160deg,#14937f,#0f7b6c)} .punch.out{background:linear-gradient(160deg,#3b6fb6,#2b5a9a);box-shadow:0 6px 16px rgba(43,90,154,.25)}
+.punch:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+.loc{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;background:#f1f4f3;font-size:14px}
+.loc.in{background:var(--ok-soft);color:#14593a} .loc.out{background:var(--bad-soft);color:#8a2a20}
+.loc .dot{width:10px;height:10px;border-radius:50%;background:#aab4b1;flex:none}
+.loc.in .dot{background:var(--ok);box-shadow:0 0 0 4px rgba(31,138,76,.18)} .loc.out .dot{background:var(--bad)}
+.today{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.today div{background:#f7f9f8;border-radius:12px;padding:10px 12px}
+.today b{font-size:20px;display:block}
+.today span{font-size:12.5px;color:var(--muted)}
+body.ro .wr{display:none!important}.roonly{display:none}body.ro .roonly{display:block}
+.tbar{background:#fff7e0;border-bottom:1px solid #f0dfa8;padding:8px 14px;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tbar select{font-size:13.5px;padding:4px 6px;border-radius:8px;border:1px solid #e0c97a;background:#fff;max-width:200px}
+.tbar a{color:var(--pri);font-weight:700;margin-left:auto;cursor:pointer;text-decoration:none}
+.stats.mini{grid-template-columns:repeat(4,1fr);gap:8px}.stats.mini .stat{padding:8px 6px;text-align:center;box-shadow:none;background:#f7f9f8}.stats.mini .stat b{font-size:19px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>/* =====================================================================
+ * 實習生 LINE 線上打卡系統 — 核心邏輯（後端 Apps Script 與展示版共用）
+ * 本檔不依賴 Google 或瀏覽器 API；資料存取與時間由外部注入：
+ *   db  : { all(t), insert(t,o), update(t,o), remove(t,id), replaceAll(t,rows) }
+ *   env : { now() -> {date, time, stamp}, notify(userIds[], text),
+ *           saveFile({name,mimeType,data}) -> id, readFile(id), deleteFile(id) }
+ *   ctx : { userId, lineName }
+ * ===================================================================== */
+
+var APP_VERSION = "1.1.0";  // 由 build.js 依 package.json 填入
+
+var SCHEMA = {
+  settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
+  admins: { sheet: '管理人', cols: [['id', '編號'], ['name', '姓名'], ['role', '權限'], ['lineUserId', 'LINE使用者ID'], ['lineName', 'LINE名稱'], ['inviteCode', '邀請碼'], ['active', '啟用'], ['createdAt', '建立時間']] },
+  students: { sheet: '學生', cols: [['id', '學號'], ['name', '姓名'], ['school', '學校'], ['dept', '科系'], ['unit', '實習單位'], ['startDate', '實習開始'], ['endDate', '實習結束'], ['phone', '電話'], ['bindCode', '綁定碼'], ['lineUserId', 'LINE使用者ID'], ['lineName', 'LINE名稱'], ['active', '啟用'], ['note', '備註'], ['year', '學年度'], ['batch', '梯次'], ['domain', '領域'], ['accessUntil', '延長使用至']] },
+  attendance: { sheet: '打卡紀錄', cols: [['id', '編號'], ['studentId', '學號'], ['name', '姓名'], ['date', '日期'], ['type', '類別'], ['time', '時間'], ['lat', '緯度'], ['lng', '經度'], ['accuracy', '精確度(m)'], ['distance', '距離(m)'], ['source', '來源'], ['note', '備註'], ['createdAt', '建立時間'], ['temp', '體溫'], ['voided', '作廢']] },
+  leaves: { sheet: '請假', cols: [['id', '編號'], ['studentId', '學號'], ['name', '姓名'], ['date', '日期'], ['period', '時段'], ['startTime', '開始'], ['endTime', '結束'], ['leaveType', '假別'], ['reason', '事由'], ['status', '狀態'], ['reviewer', '審核人'], ['reviewNote', '審核意見'], ['reviewedAt', '審核時間'], ['createdAt', '申請時間'], ['proofIds', '證明檔案ID'], ['proofNames', '證明檔名'], ['phoned', '已電話告知']] },
+  makeups: { sheet: '補實習', cols: [['id', '編號'], ['studentId', '學號'], ['name', '姓名'], ['date', '日期'], ['kind', '類別'], ['hours', '時數'], ['reason', '說明'], ['decidedBy', '登記人'], ['updatedAt', '更新時間']] },
+  reports: { sheet: '打卡報備', cols: [['id', '編號'], ['studentId', '學號'], ['name', '姓名'], ['date', '日期'], ['kind', '類別'], ['inTime', '申報到院'], ['outTime', '申報離院'], ['reason', '說明'], ['status', '狀態'], ['decidedIn', '認定到院'], ['decidedOut', '認定離院'], ['decidedBy', '處理人'], ['note', '處理說明'], ['decidedAt', '處理時間'], ['createdAt', '報備時間']] },
+  users: { sheet: 'LINE使用者', cols: [['id', 'LINE使用者ID'], ['lineName', 'LINE名稱'], ['role', '身分'], ['studentId', '學號'], ['status', '狀態'], ['firstSeen', '首次使用'], ['lastSeen', '最近使用'], ['note', '備註']] },
+  resources: { sheet: '行事曆與教材', cols: [['id', '編號'], ['section', '類別'], ['cohort', '梯次'], ['domain', '領域'], ['topic', '主題'], ['title', '標題'], ['content', '內容'], ['fileId', '檔案ID'], ['fileName', '檔名'], ['mimeType', '檔案類型'], ['link', '連結'], ['sort', '排序'], ['published', '發布'], ['updatedBy', '更新人'], ['updatedAt', '更新時間']] },
+  holidays: { sheet: '假日', cols: [['id', '日期'], ['name', '名稱']] }
+};
+
+var DEFAULT_RULES = '每週一至五請準時於 8:00 報到打卡，8:00～8:40 為開會時間，遲到 10 分鐘以一小時計（以此類推），並依照臨床教師指示，於實習結束後補時數；同時遲到超過 3 次後將扣實習態度分數，一次 1 分，遲到超過 8 次者將中止實習。若有忘記打卡或誤打卡之情事，則由生向臨床教師報備，並由臨床教師認定到院時間，若遇無法認定之情事，由臨床教師裁決處理。\n如需請事假，請事先告知臨床指導老師；若遇急事需臨時請假，請於 8:30 前由本人打電話告知臨床導師，並妥善交班臨床病患。若請病假，需事後補醫生證明給臨床指導老師，若發燒超過 37.5 度，必須請假休息。\n若請假總時數超過兩天（16 小時），需於實習結束後回來補時數，補實習之比例為 1:2，例如總請假天數為 3 天，則需補實習 (3-2)×2，共計 2 天。\n上述補實習天數超過兩週者，本實習站將不予以補時數，並終止實習。\n若遇特殊情事，則與學校老師討論後決定。';
+
+var DEFAULT_SETTINGS = [
+  ['SITE_NAME', '新光吳火獅紀念醫院', '院區名稱（顯示用）'],
+  ['PROGRAM_NAME', '職能治療實習', '實習計畫名稱（顯示用）'],
+  ['CURRENT_COHORTS', '115-1', '當梯（學年度-梯次），只有這些梯次的學生能使用；多梯同時進行以逗號分隔，例如 115-1,115-2'],
+  ['DOMAINS', '生理,小兒', '實習領域，以逗號分隔'],
+  ['REQUIRE_BIND_CODE', 'Y', '初次登入是否需要綁定碼（Y = 需要，較安全；N = 只核對學年度、梯次、領域、學號、姓名）'],
+  ['GEOFENCES', '25.0961,121.5199,300', '打卡範圍：緯度,經度,半徑(公尺)；多個範圍以 ; 分隔。請以 Google 地圖核對座標'],
+  ['MAX_ACCURACY_M', '200', '手機定位誤差超過此值(公尺)即拒絕打卡'],
+  ['WORK_START', '08:00', '每日報到時間'],
+  ['MEETING', '08:00-08:40', '晨會時段（顯示用）'],
+  ['WORK_END', '17:00', '每日離院時間'],
+  ['LUNCH', '12:00-13:00', '午休時段（不計入請假時數）'],
+  ['DAY_HOURS', '8', '一日實習時數'],
+  ['WORKDAYS', '1,2,3,4,5', '實習日：0=日 1=一 … 6=六'],
+  ['LATE_GRACE_MIN', '0', '遲到寬限(分鐘)，0 = 8:01 起即算遲到'],
+  ['LATE_UNIT_MIN', '10', '遲到每滿（或未滿）幾分鐘計一單位'],
+  ['LATE_UNIT_HOURS', '1', '每單位補實習幾小時（遲到 10 分鐘以 1 小時計）'],
+  ['LATE_WARN_COUNT', '3', '遲到超過此次數起，每次扣實習態度分數'],
+  ['LATE_DEDUCT_POINTS', '1', '每次扣幾分'],
+  ['LATE_STOP_COUNT', '8', '遲到超過此次數 → 中止實習'],
+  ['LEAVE_FREE_HOURS', '16', '請假總時數在此以內免補（兩天）'],
+  ['LEAVE_MAKEUP_RATIO', '2', '超過部分的補實習倍數（1:2）'],
+  ['LEAVE_EXEMPT_TYPES', '', '不計入請假總時數的假別（以逗號分隔，預設全部都算）'],
+  ['MAKEUP_MAX_DAYS', '10', '應補實習超過幾個實習日 → 不予補時並終止實習（兩週 = 10 日）'],
+  ['URGENT_LEAVE_DEADLINE', '08:30', '當日臨時請假須於此時間前由本人致電臨床導師'],
+  ['STORE_COORDS', 'N', '打卡紀錄是否保存經緯度（N = 只記錄與院區的距離，較保護隱私；Y = 另存座標供查核）'],
+  ['LEAVE_TYPES', '病假,事假,公假,喪假,其他', '假別，以逗號分隔'],
+  ['PROOF_TYPES', '病假', '需附證明的假別（未附時老師端會提示，可事後補上傳）'],
+  ['RULES_TEXT', DEFAULT_RULES, '實習請假規則（顯示給學生）'],
+  ['STUDENT_LIFF_ID', '', '學生專區 LIFF ID（建立圖文選單用）'],
+  ['TEACHER_LIFF_ID', '', '教師專區 LIFF ID（建立圖文選單用）'],
+  ['RICHMENU_IMAGE_BASE', '', '圖文選單圖片所在網址（前端網頁的資料夾網址，例如 https://帳號.github.io/skh-ot-intern-line/）'],
+  ['RICHMENU_ID', '', '首頁圖文選單 ID（執行 setupRichMenus 後自動填入）'],
+  ['LINE_LOGIN_CHANNEL_ID', '', '【必填】LINE Login Channel ID（驗證登入身分用）'],
+  ['MESSAGING_ACCESS_TOKEN', '', '（選填）Messaging API Channel access token，用於推播通知'],
+  ['ADMIN_BOOTSTRAP_CODE', '', '第一位主管理人綁定碼（setup 時自動產生，使用後失效）']
+];
+
+var LEAVE_STATUS = { PENDING: '待審核', APPROVED: '核准', REJECTED: '駁回', CANCELLED: '已取消' };
+var MAKEUP_KINDS = ['指定補時', '免計遲到', '時數調整', '已補登記'];
+var REPORT_KINDS = ['忘記簽到', '忘記簽退', '忘記簽到及簽退', '誤打卡'];
+var RESOURCE_SECTIONS = ['前兩週教學活動', '教學日程表', '專業知識'], CALENDAR_SECTIONS = ['前兩週教學活動', '教學日程表'];
+var RESOURCE_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], RESOURCE_MAX_MB = 10;
+var PROOF_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'], PROOF_MAX_MB = 5, PROOF_MAX_FILES = 3;
+
+/* ---------------- 小工具 ---------------- */
+function AppError(msg) { this.message = msg; this.appError = true; }
+function fail(msg) { throw new AppError(msg); }
+function str(v) { return v === undefined || v === null ? '' : String(v).trim(); }
+function num(v, d) { var n = parseFloat(v); return isNaN(n) ? d : n; }
+function toMin(t) { t = str(t); if (!/^\d{1,2}:\d{2}$/.test(t)) return null; var p = t.split(':'); return +p[0] * 60 + +p[1]; }
+function fromMin(m) { var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; }
+function isDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(str(d)); }
+function addDays(d, n) { var p = d.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+function dateRange(from, to) { var out = []; if (!isDate(from) || !isDate(to)) return out; for (var d = from; d <= to && out.length < 800; d = addDays(d, 1)) out.push(d); return out; }
+function weekdayOf(d) { var p = d.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); }
+function randCode(n) { var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < n; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
+function uid(prefix) { return (prefix || '') + Date.now().toString(36).toUpperCase() + randCode(4); }
+function round1(x) { return Math.round(x * 10) / 10; }
+function distanceM(lat1, lng1, lat2, lng2) {
+  var R = 6371000, toR = Math.PI / 180, dLat = (lat2 - lat1) * toR, dLng = (lng2 - lng1) * toR;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * toR) * Math.cos(lat2 * toR) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function pick(o, keys) { var r = {}; keys.forEach(function (k) { r[k] = o[k]; }); return r; }
+function splitList(v) { return str(v) ? str(v).split('|') : []; }
+function csvList(v) { return str(v).split(/[,，]/).map(str).filter(Boolean); }
+function groupBy(arr, key) { var m = {}; arr.forEach(function (x) { (m[x[key]] = m[x[key]] || []).push(x); }); return m; }
+function byId(db, t, id) { return db.all(t).filter(function (x) { return x.id === id; })[0]; }
+
+/* ---------------- 設定 ---------------- */
+function loadSettings(db) {
+  var s = {};
+  DEFAULT_SETTINGS.forEach(function (d) { s[d[0]] = d[1]; });
+  db.all('settings').forEach(function (r) { if (r.id) s[r.id] = str(r.value); });
+  return s;
+}
+function parseGeofences(text) {
+  return str(text).split(/[;\n]/).map(function (seg) {
+    var p = seg.split(',').map(function (x) { return parseFloat(x); });
+    return p.length >= 3 && !isNaN(p[0]) && !isNaN(p[1]) && !isNaN(p[2]) ? { lat: p[0], lng: p[1], radius: p[2] } : null;
+  }).filter(Boolean);
+}
+function parseLunch(S) { var p = str(S.LUNCH).split('-'); var a = toMin(p[0]), b = toMin(p[1]); return a !== null && b !== null && a < b ? [a, b] : null; }
+function publicConfig(S) {
+  return {
+    siteName: S.SITE_NAME, programName: S.PROGRAM_NAME, version: APP_VERSION, geofences: parseGeofences(S.GEOFENCES), maxAccuracy: num(S.MAX_ACCURACY_M, 200),
+    workStart: S.WORK_START, workEnd: S.WORK_END, meeting: S.MEETING, lunch: S.LUNCH, dayHours: num(S.DAY_HOURS, 8),
+    lateUnitMin: num(S.LATE_UNIT_MIN, 10), lateUnitHours: num(S.LATE_UNIT_HOURS, 1), lateWarn: num(S.LATE_WARN_COUNT, 3), lateStop: num(S.LATE_STOP_COUNT, 8),
+    leaveFree: num(S.LEAVE_FREE_HOURS, 16), leaveRatio: num(S.LEAVE_MAKEUP_RATIO, 2), leaveExempt: csvList(S.LEAVE_EXEMPT_TYPES), makeupMaxDays: num(S.MAKEUP_MAX_DAYS, 10),
+    urgentDeadline: S.URGENT_LEAVE_DEADLINE, storeCoords: S.STORE_COORDS === 'Y',
+    leaveTypes: csvList(S.LEAVE_TYPES), proofTypes: csvList(S.PROOF_TYPES), rules: S.RULES_TEXT,
+    makeupKinds: MAKEUP_KINDS, reportKinds: REPORT_KINDS, resourceSections: RESOURCE_SECTIONS,
+    cohorts: csvList(S.CURRENT_COHORTS), domains: csvList(S.DOMAINS), requireBindCode: S.REQUIRE_BIND_CODE !== 'N'
+  };
+}
+
+/* ---------------- 規則計算 ---------------- */
+/** 遲到補時：每滿（或未滿）LATE_UNIT_MIN 分鐘計 LATE_UNIT_HOURS 小時 */
+function lateHoursOf(S, lateMin) { if (!(lateMin > 0)) return 0; return Math.ceil(lateMin / num(S.LATE_UNIT_MIN, 10)) * num(S.LATE_UNIT_HOURS, 1); }
+/** 單筆請假時數（扣除午休）；全天 = DAY_HOURS */
+function leaveHoursOf(S, l) {
+  if (l.period === '全天') return num(S.DAY_HOURS, 8);
+  var s = toMin(l.startTime), e = toMin(l.endTime); if (s === null || e === null || e <= s) return 0;
+  var m = e - s, lu = parseLunch(S);
+  if (lu) m -= Math.max(0, Math.min(e, lu[1]) - Math.max(s, lu[0]));
+  return round1(m / 60);
+}
+function isWorkday(S, holidaySet, d) {
+  if (holidaySet[d]) return false;
+  return csvList(S.WORKDAYS).map(Number).indexOf(weekdayOf(d)) >= 0;
+}
+
+/** 單日狀態。flags: ok late lateWaived early noIn noOut absent leave partialLeave pending working extra */
+function computeDay(S, d, opts) {
+  var ws = toMin(S.WORK_START), we = toMin(S.WORK_END), grace = num(S.LATE_GRACE_MIN, 0);
+  var punches = (opts.punches || []).filter(function (p) { return p.voided !== 'Y'; });
+  var leaves = (opts.leaves || []).filter(function (l) { return l.status === LEAVE_STATUS.APPROVED; });
+  var makeups = opts.makeups || [];
+  var res = { date: d, workday: !!opts.workday, inTime: '', outTime: '', temp: '', flags: [], lateMin: 0, lateHours: 0, earlyMin: 0, hours: 0,
+    punches: (opts.punches || []).map(function (p) { return pick(p, ['id', 'type', 'time', 'source', 'temp', 'voided', 'note']); }),
+    leaves: (opts.leaves || []).map(function (l) { return pick(l, ['id', 'period', 'startTime', 'endTime', 'leaveType', 'status']); }),
+    makeups: makeups.map(function (m) { return pick(m, ['id', 'kind', 'hours', 'reason']); }) };
+  punches.forEach(function (p) {
+    if (p.type === 'IN' && (!res.inTime || p.time < res.inTime)) { res.inTime = p.time; res.temp = p.temp || ''; }
+    if (p.type === 'OUT' && (!res.outTime || p.time > res.outTime)) res.outTime = p.time;
+  });
+  if (res.inTime && res.outTime) {
+    var mins = toMin(res.outTime) - toMin(res.inTime), lu = parseLunch(S);
+    if (lu) mins -= Math.max(0, Math.min(toMin(res.outTime), lu[1]) - Math.max(toMin(res.inTime), lu[0]));
+    res.hours = Math.max(0, round1(mins / 60));
+  }
+  if (!res.workday) { if (punches.length) res.flags.push('extra'); return finalize(res); }
+  if (leaves.some(function (l) { return l.period === '全天'; })) { res.flags.push('leave'); return finalize(res); }
+  var es = ws, ee = we;
+  leaves.forEach(function (l) {
+    var s = toMin(l.startTime), e = toMin(l.endTime); if (s === null || e === null) return;
+    res.flags.push('partialLeave');
+    if (s <= es + grace) es = Math.max(es, e);
+    if (e >= ee) ee = Math.min(ee, s);
+  });
+  var lu2 = parseLunch(S);
+  if (lu2 && es >= lu2[0] && es < lu2[1]) es = lu2[1];
+  if (lu2 && ee > lu2[0] && ee <= lu2[1]) ee = lu2[0];
+  var isToday = d === opts.today, nowMin = toMin(opts.nowTime);
+  if (!res.inTime && !res.outTime) { res.flags.push(isToday && nowMin < ee ? 'pending' : 'absent'); return finalize(res); }
+  if (!res.inTime) res.flags.push('noIn');
+  if (!res.outTime) res.flags.push(isToday ? 'working' : 'noOut');
+  if (res.inTime && toMin(res.inTime) > es + grace) {
+    res.lateMin = toMin(res.inTime) - es;
+    if (makeups.some(function (m) { return m.kind === '免計遲到'; })) res.flags.push('lateWaived');
+    else { res.flags.push('late'); res.lateHours = lateHoursOf(S, res.lateMin); }
+  }
+  if (res.outTime && toMin(res.outTime) < ee && !(isToday && nowMin < ee)) { res.earlyMin = ee - toMin(res.outTime); res.flags.push('early'); }
+  return finalize(res);
+}
+var FLAG_LABEL = { ok: '正常', late: '遲到', lateWaived: '遲到（免計）', early: '早退', noIn: '缺簽到', noOut: '缺簽退', absent: '缺席', leave: '請假', partialLeave: '部分請假', pending: '尚未簽到', working: '實習中', extra: '補實習／額外出勤' };
+var PROBLEM_FLAGS = ['early', 'noIn', 'noOut', 'absent'];
+function finalize(r) {
+  var f = r.flags.filter(function (x, i, a) { return a.indexOf(x) === i; });
+  if (!f.length || f.every(function (x) { return x === 'partialLeave' || x === 'lateWaived'; })) f.unshift('ok');
+  r.flags = f;
+  r.status = f.map(function (x) { return FLAG_LABEL[x]; }).join('、');
+  r.problem = f.some(function (x) { return PROBLEM_FLAGS.indexOf(x) >= 0; });
+  r.handled = r.makeups.some(function (m) { return m.kind === '指定補時'; });
+  return r;
+}
+
+/** 依規則計算整個實習期間的遲到、扣分、補實習時數與警示 */
+function computeLedger(S, st, days, approvedLeaves, makeups) {
+  var L = { lateCount: 0, lateHours: 0, deduct: 0, leaveHours: 0, leaveMakeup: 0, assigned: 0, adjust: 0, required: 0, doneByPunch: 0, doneManual: 0, done: 0, remaining: 0, requiredDays: 0, pendingIssues: 0, alerts: [], level: '' };
+  var warn = num(S.LATE_WARN_COUNT, 3), stop = num(S.LATE_STOP_COUNT, 8), ded = num(S.LATE_DEDUCT_POINTS, 1);
+  var dayH = num(S.DAY_HOURS, 8), exempt = csvList(S.LEAVE_EXEMPT_TYPES);
+  days.forEach(function (d) {
+    if (d.flags.indexOf('late') >= 0) { L.lateCount++; L.lateHours += d.lateHours; }
+    if (d.flags.indexOf('extra') >= 0) L.doneByPunch += d.hours;
+    if (d.problem && !d.handled) L.pendingIssues++;
+  });
+  L.deduct = Math.max(0, L.lateCount - warn) * ded;
+  approvedLeaves.forEach(function (l) { if (exempt.indexOf(l.leaveType) < 0) L.leaveHours += leaveHoursOf(S, l); });
+  L.leaveHours = round1(L.leaveHours);
+  L.leaveMakeup = round1(Math.max(0, L.leaveHours - num(S.LEAVE_FREE_HOURS, 16)) * num(S.LEAVE_MAKEUP_RATIO, 2));
+  makeups.forEach(function (m) {
+    var h = num(m.hours, 0);
+    if (m.kind === '指定補時') L.assigned += h; else if (m.kind === '時數調整') L.adjust += h; else if (m.kind === '已補登記') L.doneManual += h;
+  });
+  L.required = round1(Math.max(0, L.lateHours + L.leaveMakeup + L.assigned + L.adjust));
+  L.doneByPunch = round1(L.doneByPunch); L.done = round1(L.doneByPunch + L.doneManual);
+  L.remaining = round1(Math.max(0, L.required - L.done));
+  L.requiredDays = round1(L.required / dayH);
+  if (L.lateCount > stop) L.alerts.push({ level: 'stop', text: '遲到 ' + L.lateCount + ' 次，已超過 ' + stop + ' 次，依規定中止實習' });
+  else if (L.lateCount > warn) L.alerts.push({ level: 'warn', text: '遲到 ' + L.lateCount + ' 次，扣實習態度分數 ' + L.deduct + ' 分（超過 ' + stop + ' 次將中止實習）' });
+  else if (L.lateCount === warn && warn > 0) L.alerts.push({ level: 'info', text: '遲到已 ' + L.lateCount + ' 次，下次起將扣實習態度分數' });
+  var maxD = num(S.MAKEUP_MAX_DAYS, 10);
+  if (L.requiredDays > maxD) L.alerts.push({ level: 'stop', text: '應補實習 ' + L.requiredDays + ' 天，超過 ' + maxD + ' 天（兩週），依規定不予補時並終止實習' });
+  else if (L.requiredDays > maxD * 0.7) L.alerts.push({ level: 'warn', text: '應補實習 ' + L.requiredDays + ' 天，接近 ' + maxD + ' 天上限' });
+  if (L.leaveHours > num(S.LEAVE_FREE_HOURS, 16)) L.alerts.push({ level: 'info', text: '請假累計 ' + L.leaveHours + ' 小時，超過 ' + S.LEAVE_FREE_HOURS + ' 小時部分 ×' + S.LEAVE_MAKEUP_RATIO + ' 補實習 = ' + L.leaveMakeup + ' 小時' });
+  L.level = L.alerts.some(function (a) { return a.level === 'stop'; }) ? 'stop' : L.alerts.some(function (a) { return a.level === 'warn'; }) ? 'warn' : '';
+  L.lateHours = round1(L.lateHours); L.assigned = round1(L.assigned); L.adjust = round1(L.adjust); L.doneManual = round1(L.doneManual);
+  return L;
+}
+
+/** 計算學生出缺勤：ledger 為整個實習期間；summary / days 為查詢區間 */
+function buildReport(db, env, S, students, from, to) {
+  var now = env.now(), today = now.date;
+  var holidaySet = {}; db.all('holidays').forEach(function (h) { holidaySet[h.id] = h.name || '假日'; });
+  var attBy = groupBy(db.all('attendance'), 'studentId');
+  var leaveBy = groupBy(db.all('leaves').filter(function (l) { return l.status !== LEAVE_STATUS.CANCELLED; }), 'studentId');
+  var mkBy = groupBy(db.all('makeups'), 'studentId');
+  return students.map(function (st) {
+    var att = groupBy(attBy[st.id] || [], 'date'), lv = groupBy(leaveBy[st.id] || [], 'date'), mk = mkBy[st.id] || [], mkD = groupBy(mk, 'date');
+    var start = st.startDate || from, wEnd = st.endDate && st.endDate < today ? st.endDate : today;
+    var dates = {};
+    dateRange(start < from ? start : from, wEnd).forEach(function (d) { if (d >= start && isWorkday(S, holidaySet, d)) dates[d] = true; });
+    Object.keys(att).forEach(function (d) { if (d <= today) dates[d] = true; });
+    var allDays = Object.keys(dates).sort().map(function (d) {
+      var wd = isWorkday(S, holidaySet, d) && d >= start && (!st.endDate || d <= st.endDate);
+      return computeDay(S, d, { workday: wd, punches: att[d], leaves: lv[d], makeups: mkD[d], today: today, nowTime: now.time });
+    });
+    var approved = (leaveBy[st.id] || []).filter(function (l) { return l.status === LEAVE_STATUS.APPROVED; });
+    var ledger = computeLedger(S, st, allDays, approved, mk);
+    var days = allDays.filter(function (d) { return d.date >= from && d.date <= to; });
+    var sum = { expected: 0, ok: 0, late: 0, early: 0, missing: 0, absent: 0, leave: 0, extra: 0, hours: 0, lateHours: 0 };
+    days.forEach(function (x) {
+      var f = x.flags;
+      if (x.workday) sum.expected++;
+      if (f.indexOf('ok') >= 0) sum.ok++;
+      if (f.indexOf('late') >= 0) { sum.late++; sum.lateHours += x.lateHours; }
+      if (f.indexOf('early') >= 0) sum.early++;
+      if (f.indexOf('noIn') >= 0 || f.indexOf('noOut') >= 0) sum.missing++;
+      if (f.indexOf('absent') >= 0) sum.absent++;
+      if (f.indexOf('leave') >= 0 || f.indexOf('partialLeave') >= 0) sum.leave++;
+      if (f.indexOf('extra') >= 0) sum.extra++;
+      sum.hours += x.hours;
+    });
+    sum.hours = round1(sum.hours);
+    return { student: studentPublic(st), summary: sum, ledger: ledger, days: days };
+  });
+}
+
+/** 學生能否看到：已發布、梯次相符（或不限）；行事曆另需領域相符（或不限），專業知識兩個領域都能看 */
+function resourceVisible(r, s) {
+  if (r.published === 'N') return false;
+  if (r.cohort && r.cohort !== cohortOf(s)) return false;
+  if (CALENDAR_SECTIONS.indexOf(r.section) >= 0 && r.domain && r.domain !== s.domain) return false;
+  return true;
+}
+function resourcePublic(r) { var o = pick(r, ['id', 'section', 'cohort', 'domain', 'topic', 'title', 'content', 'fileName', 'mimeType', 'link', 'sort', 'published', 'updatedBy', 'updatedAt']); o.hasFile = !!r.fileId; return o; }
+function studentPublic(s) {
+  var o = pick(s, ['id', 'name', 'school', 'dept', 'unit', 'startDate', 'endDate', 'phone', 'bindCode', 'lineName', 'active', 'note', 'year', 'batch', 'domain', 'accessUntil']);
+  o.bound = !!s.lineUserId; o.cohort = cohortOf(s);
+  if (REQ.S) o.current = isCurrentStudent(REQ.S, s, REQ.today);
+  return o;
+}
+/* ---------------- 梯次 ---------------- */
+var REQ = { S: null, today: '' };
+function cohortOf(s) { return str(s.year) && str(s.batch) ? str(s.year) + '-' + str(s.batch) : ''; }
+/** 當梯學生，或老師設定「延長使用至」某日（實習結束後回來補實習） */
+function isCurrentStudent(S, s, today) {
+  if (!s || s.active !== 'Y') return false;
+  var list = csvList(S.CURRENT_COHORTS);
+  if (!list.length) return true;
+  if (list.indexOf(cohortOf(s)) >= 0) return true;
+  return isDate(s.accessUntil) && today <= s.accessUntil;
+}
+function matchCohortFilter(S, s, cohort, domain) {
+  if (domain && s.domain !== domain) return false;
+  if (!cohort || cohort === 'all') return true;
+  if (cohort === 'current') return isCurrentStudent(S, s, REQ.today);
+  return cohortOf(s) === cohort;
+}
+function normYear(v) { var y = str(v).replace(/[^\d]/g, ''); return y; }
+function normBatch(v) { var b = str(v).replace(/^第|梯$/g, '').replace(/[^\dA-Za-z]/g, ''); return b; }
+/* ---------------- LINE 使用者紀錄 ---------------- */
+function userRec(db, userId) { return byId(db, 'users', userId); }
+function touchUser(db, env, ctx, role, studentId) {
+  var now = env.now(), u = userRec(db, ctx.userId);
+  if (!u) { db.insert('users', { id: ctx.userId, lineName: ctx.lineName || '', role: role, studentId: studentId || '', status: '正常', firstSeen: now.stamp, lastSeen: now.stamp, note: '' }); return; }
+  var changed = u.role !== role || str(u.studentId) !== str(studentId || '') || (ctx.lineName && u.lineName !== ctx.lineName) || str(u.lastSeen).slice(0, 10) !== now.date;
+  if (changed) { u.role = role; u.studentId = studentId || ''; if (ctx.lineName) u.lineName = ctx.lineName; u.lastSeen = now.stamp; db.update('users', u); }
+}
+
+/** 請假的提醒標記（依規則：事假須事先告知；當日臨時請假須於 8:30 前致電） */
+function leaveView(S, l) {
+  var o = {}; for (var k in l) if (k !== '_row') o[k] = l[k];
+  var cd = str(l.createdAt).slice(0, 10), ct = str(l.createdAt).slice(11, 16), flags = [];
+  if (cd > l.date) flags.push('事後申請');
+  else if (cd === l.date) { flags.push('當日臨時請假'); if (toMin(ct) > toMin(S.URGENT_LEAVE_DEADLINE)) flags.push(S.URGENT_LEAVE_DEADLINE + ' 後才申請'); }
+  if ((cd >= l.date) && l.leaveType === '事假') flags.push('事假未事先告知');
+  if (cd >= l.date) flags.push(l.phoned === 'Y' ? '學生表示已致電導師' : '未勾選已致電導師');
+  o.flags = flags; o.hours = leaveHoursOf(S, l); o.proofCount = splitList(l.proofIds).length;
+  o.needProof = csvList(S.PROOF_TYPES).indexOf(l.leaveType) >= 0 && !o.proofCount;
+  delete o.proofIds;
+  return o;
+}
+
+/* ---------------- 身分 ---------------- */
+function findAdmin(db, userId) { return userId ? db.all('admins').filter(function (a) { return a.lineUserId === userId && a.active === 'Y'; })[0] : null; }
+function findStudent(db, userId) { return userId ? db.all('students').filter(function (s) { return s.lineUserId === userId && s.active === 'Y'; })[0] : null; }
+function requireStudent(db, ctx) { var s = findStudent(db, ctx.userId); if (!s) fail('尚未綁定學生身分'); if (REQ.S && !isCurrentStudent(REQ.S, s, REQ.today)) fail('本系統僅開放當梯實習生使用，您的梯次（' + (cohortOf(s) || '未設定') + '）目前未開放。如需補實習，請洽臨床教師開放使用期限'); return s; }
+function requireAdmin(db, ctx) { var a = findAdmin(db, ctx.userId); if (!a) fail('沒有教師權限'); return a; }
+function requireSuper(db, ctx) { var a = requireAdmin(db, ctx); if (a.role !== 'super') fail('僅主管理人可執行'); return a; }
+function adminUserIds(db) { return db.all('admins').filter(function (a) { return a.active === 'Y' && a.lineUserId; }).map(function (a) { return a.lineUserId; }); }
+/** 學生本人；或教師以唯讀方式檢視某位學生（asStudent） */
+function viewStudent(db, ctx, p) {
+  if (p && p.asStudent) { requireAdmin(db, ctx); return studentOf(db, p.asStudent); }
+  return requireStudent(db, ctx);
+}
+function studentOf(db, id) { var s = byId(db, 'students', id); if (!s) fail('查無學生'); return s; }
+function ledgerOf(db, env, S, st) { var t = env.now().date; return buildReport(db, env, S, [st], t, t)[0].ledger; }
+
+/* ---------------- 主要動作 ---------------- */
+var ACTIONS = {
+  me: function (db, env, ctx, p, S) {
+    var a = findAdmin(db, ctx.userId), s = findStudent(db, ctx.userId);
+    var out = { userId: ctx.userId, lineName: ctx.lineName, config: publicConfig(S), now: env.now() };
+    if (a) out.admin = pick(a, ['id', 'name', 'role']);
+    if (s && !isCurrentStudent(S, s, out.now.date)) { out.blocked = '本系統僅開放當梯實習生使用。您登記的梯次為 ' + (cohortOf(s) || '未設定') + (s.domain ? '（' + s.domain + '）' : '') + '，目前未開放。如需回院補實習，請洽臨床教師開放使用期限。'; s = null; }
+    touchUser(db, env, ctx, a ? '教師' : s || findStudent(db, ctx.userId) ? '學生' : '未綁定', (findStudent(db, ctx.userId) || {}).id);
+    if (s) {
+      out.student = studentPublic(s);
+      out.todayPunches = db.all('attendance').filter(function (x) { return x.studentId === s.id && x.date === out.now.date && x.voided !== 'Y'; }).map(function (x) { return pick(x, ['type', 'time', 'source']); });
+      out.ledger = ledgerOf(db, env, S, s);
+    }
+    return out;
+  },
+
+  bindStudent: function (db, env, ctx, p, S) {
+    var year = normYear(p.year), batch = normBatch(p.batch), domain = str(p.domain), id = str(p.studentId), name = str(p.name).replace(/\s/g, ''), code = str(p.bindCode).toUpperCase();
+    var needCode = S.REQUIRE_BIND_CODE !== 'N';
+    if (!year || !batch || !domain) fail('請填寫實習學年度、梯次與領域');
+    if (!id || !name) fail('請填寫學號與姓名');
+    if (needCode && !code) fail('請填寫綁定碼');
+    if (findStudent(db, ctx.userId)) fail('此 LINE 帳號已綁定學生身分');
+    var cohorts = csvList(S.CURRENT_COHORTS), s = byId(db, 'students', id);
+    var extended = s && isDate(s.accessUntil) && REQ.today <= s.accessUntil;
+    if (cohorts.length && cohorts.indexOf(year + '-' + batch) < 0 && !extended) fail('本系統目前只開放當梯實習生使用，' + year + ' 學年度第 ' + batch + ' 梯未開放');
+    var mismatch = !s || s.active !== 'Y' || str(s.name).replace(/\s/g, '') !== name || normYear(s.year) !== year || normBatch(s.batch) !== batch || str(s.domain) !== domain;
+    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、領域、學號、姓名是否正確，或洽臨床教師');
+    if (needCode && str(s.bindCode).toUpperCase() !== code) fail('綁定碼錯誤');
+    if (!isCurrentStudent(S, s, REQ.today)) fail('本系統目前只開放當梯實習生使用');
+    if (s.lineUserId && s.lineUserId !== ctx.userId) fail('此學號已被其他 LINE 帳號綁定，請洽老師重設');
+    s.lineUserId = ctx.userId; s.lineName = ctx.lineName || '';
+    db.update('students', s);
+    touchUser(db, env, ctx, '學生', s.id);
+    return studentPublic(s);
+  },
+
+  bindAdmin: function (db, env, ctx, p, S) {
+    var code = str(p.code).toUpperCase(); if (!code) fail('請輸入邀請碼');
+    if (findAdmin(db, ctx.userId)) fail('此 LINE 帳號已是管理人');
+    var admins = db.all('admins'), boot = str(S.ADMIN_BOOTSTRAP_CODE).toUpperCase();
+    if (boot && code === boot && !admins.some(function (a) { return a.role === 'super' && a.lineUserId; })) {
+      var a = { id: uid('A'), name: str(p.name) || ctx.lineName || '主管理人', role: 'super', lineUserId: ctx.userId, lineName: ctx.lineName || '', inviteCode: '', active: 'Y', createdAt: env.now().stamp };
+      db.insert('admins', a); touchUser(db, env, ctx, '教師', '');
+      db.update('settings', { id: 'ADMIN_BOOTSTRAP_CODE', value: '', note: '已使用' });
+      return pick(a, ['id', 'name', 'role']);
+    }
+    var inv = admins.filter(function (a) { return str(a.inviteCode).toUpperCase() === code && !a.lineUserId; })[0];
+    if (!inv) fail('邀請碼無效或已使用');
+    inv.lineUserId = ctx.userId; inv.lineName = ctx.lineName || ''; inv.inviteCode = ''; inv.active = 'Y';
+    if (str(p.name)) inv.name = str(p.name);
+    db.update('admins', inv);
+    return pick(inv, ['id', 'name', 'role']);
+  },
+
+  /* ----- 學生：打卡 ----- */
+  punch: function (db, env, ctx, p, S) {
+    var s = requireStudent(db, ctx), now = env.now(), type = p.type === 'OUT' ? 'OUT' : 'IN';
+    var lat = parseFloat(p.lat), lng = parseFloat(p.lng), acc = parseFloat(p.accuracy);
+    /* 位置只在按下打卡時取得一次，用來判斷是否在院區內；預設不保存經緯度（STORE_COORDS） */
+    if (isNaN(lat) || isNaN(lng)) fail('無法取得定位，請開啟定位權限後再試');
+    if (!isNaN(acc) && acc > num(S.MAX_ACCURACY_M, 200)) fail('定位誤差過大（約 ' + Math.round(acc) + ' 公尺），請移到較空曠處或開啟 GPS 後再試');
+    var fences = parseGeofences(S.GEOFENCES); if (!fences.length) fail('系統尚未設定院區範圍，請洽管理人');
+    var best = null;
+    fences.forEach(function (f) { var d = distanceM(lat, lng, f.lat, f.lng), over = d - f.radius; if (!best || over < best.over) best = { d: d, over: over }; });
+    if (best.over > 0) fail('您目前不在' + (S.SITE_NAME || '院區') + '範圍內（距離約 ' + best.d + ' 公尺），無法' + (type === 'IN' ? '簽到' : '簽退'));
+    var todays = db.all('attendance').filter(function (x) { return x.studentId === s.id && x.date === now.date && x.voided !== 'Y'; });
+    if (type === 'IN' && todays.some(function (x) { return x.type === 'IN'; })) fail('今天已經簽到過了。如果是誤打卡，請到「忘記／誤打卡報備」向老師報備');
+    if (type === 'OUT' && !todays.some(function (x) { return x.type === 'IN'; }) && !p.confirmNoIn) return { needConfirm: '今天尚未簽到，確定要直接簽退嗎？（將記為缺簽到，請另外向老師報備到院時間）' };
+    var keep = S.STORE_COORDS === 'Y';
+    var rec = { id: uid('P'), studentId: s.id, name: s.name, date: now.date, type: type, time: now.time, lat: keep ? lat.toFixed(6) : '', lng: keep ? lng.toFixed(6) : '', accuracy: isNaN(acc) ? '' : Math.round(acc), distance: best.d, source: 'LINE', note: '', createdAt: now.stamp, temp: '', voided: '' };
+    db.insert('attendance', rec);
+    var out = pick(rec, ['type', 'time', 'date', 'distance']);
+    if (type === 'IN') {
+      var rep = buildReport(db, env, S, [s], now.date, now.date)[0], day = rep.days[0], L = rep.ledger;
+      out.lateMin = day && day.flags.indexOf('late') >= 0 ? day.lateMin : 0;
+      out.lateHours = out.lateMin ? day.lateHours : 0;
+      out.lateCount = L.lateCount; out.deduct = L.deduct; out.alerts = L.alerts;
+      if (out.lateMin && L.lateCount > num(S.LATE_WARN_COUNT, 3)) {
+        env.notify(adminUserIds(db), '【遲到警示】' + s.name + '（' + s.id + '）今日 ' + rec.time + ' 到院，遲到 ' + out.lateMin + ' 分鐘\n累計遲到 ' + L.lateCount + ' 次，態度分數扣 ' + L.deduct + ' 分' + (L.lateCount > num(S.LATE_STOP_COUNT, 8) ? '\n⚠️ 已超過 ' + S.LATE_STOP_COUNT + ' 次，依規定應中止實習' : ''));
+      }
+    }
+    return out;
+  },
+
+  /** 教師進入學生專區：取得某位學生的首頁資料（唯讀） */
+  studentView: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    var s = studentOf(db, p.studentId), now = env.now();
+    return { student: studentPublic(s), ledger: ledgerOf(db, env, S, s),
+      todayPunches: db.all('attendance').filter(function (x) { return x.studentId === s.id && x.date === now.date && x.voided !== 'Y'; }).map(function (x) { return pick(x, ['type', 'time', 'source']); }) };
+  },
+
+  myRecords: function (db, env, ctx, p, S) {
+    var s = viewStudent(db, ctx, p), now = env.now();
+    var from = isDate(p.from) ? p.from : now.date.slice(0, 8) + '01', to = isDate(p.to) ? p.to : now.date;
+    var rep = buildReport(db, env, S, [s], from, to)[0];
+    rep.makeups = db.all('makeups').filter(function (m) { return m.studentId === s.id; });
+    return rep;
+  },
+
+  /* ----- 學生：忘記打卡／誤打卡報備 ----- */
+  submitPunchReport: function (db, env, ctx, p, S) {
+    var s = requireStudent(db, ctx), now = env.now();
+    var date = str(p.date), kind = str(p.kind), inT = str(p.inTime), outT = str(p.outTime), reason = str(p.reason);
+    if (!isDate(date) || date > now.date) fail('請選擇正確的日期');
+    if (REPORT_KINDS.indexOf(kind) < 0) fail('請選擇報備類別');
+    if ((kind === '忘記簽到' || kind === '忘記簽到及簽退') && toMin(inT) === null) fail('請填寫實際到院時間');
+    if ((kind === '忘記簽退' || kind === '忘記簽到及簽退') && toMin(outT) === null) fail('請填寫實際離院時間');
+    if (!reason) fail('請說明原因');
+    var rec = { id: uid('R'), studentId: s.id, name: s.name, date: date, kind: kind, inTime: toMin(inT) === null ? '' : inT, outTime: toMin(outT) === null ? '' : outT, reason: reason, status: '待處理', decidedIn: '', decidedOut: '', decidedBy: '', note: '', decidedAt: '', createdAt: now.stamp };
+    db.insert('reports', rec);
+    env.notify(adminUserIds(db), '【打卡報備】' + s.name + '（' + s.id + '）' + date + ' ' + kind + (rec.inTime ? '\n申報到院 ' + rec.inTime : '') + (rec.outTime ? '\n申報離院 ' + rec.outTime : '') + '\n說明：' + reason + '\n請至教師後台認定');
+    return rec;
+  },
+  myPunchReports: function (db, env, ctx, p) {
+    var s = viewStudent(db, ctx, p);
+    return db.all('reports').filter(function (r) { return r.studentId === s.id; }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
+  },
+
+  /* ----- 學生：請假 ----- */
+  submitLeave: function (db, env, ctx, p, S) {
+    var s = requireStudent(db, ctx), now = env.now();
+    var date = str(p.date), period = str(p.period), type = str(p.leaveType), reason = str(p.reason);
+    if (!isDate(date)) fail('請選擇日期');
+    if (!type) fail('請選擇假別');
+    if (!reason) fail('請填寫事由');
+    var lu = parseLunch(S), st, en;
+    if (period === '全天') { st = S.WORK_START; en = S.WORK_END; }
+    else if (period === '上午') { st = S.WORK_START; en = lu ? fromMin(lu[0]) : '12:00'; }
+    else if (period === '下午') { st = lu ? fromMin(lu[1]) : '13:00'; en = S.WORK_END; }
+    else if (period === '時段') { st = str(p.startTime); en = str(p.endTime); if (toMin(st) === null || toMin(en) === null || toMin(st) >= toMin(en)) fail('請填寫正確的請假時段'); }
+    else fail('請選擇請假時段');
+    if (date <= now.date && !p.phoned) fail('當日或事後請假，須先由本人致電臨床導師並完成交班，確認後請勾選「我已致電臨床導師」');
+    var dup = db.all('leaves').filter(function (l) { return l.studentId === s.id && l.date === date && (l.status === LEAVE_STATUS.PENDING || l.status === LEAVE_STATUS.APPROVED); });
+    if (dup.some(function (l) { return l.period === '全天' || period === '全天' || (toMin(st) < toMin(l.endTime) && toMin(en) > toMin(l.startTime)); })) fail('該時段已有請假申請');
+    var rec = { id: uid('L'), studentId: s.id, name: s.name, date: date, period: period, startTime: st, endTime: en, leaveType: type, reason: reason, status: LEAVE_STATUS.PENDING, reviewer: '', reviewNote: '', reviewedAt: '', createdAt: now.stamp, proofIds: '', proofNames: '', phoned: p.phoned ? 'Y' : '' };
+    db.insert('leaves', rec);
+    var v = leaveView(S, rec);
+    env.notify(adminUserIds(db), '【請假申請】' + s.name + '（' + s.id + '）\n' + date + ' ' + period + '（' + st + '-' + en + '）' + type + ' ' + v.hours + ' 小時\n事由：' + reason + (v.flags.length ? '\n' + v.flags.join('・') : '') + '\n請至教師後台審核');
+    return v;
+  },
+
+  cancelLeave: function (db, env, ctx, p, S) {
+    var s = requireStudent(db, ctx), l = byId(db, 'leaves', p.id);
+    if (!l || l.studentId !== s.id) fail('找不到此請假'); if (l.status !== LEAVE_STATUS.PENDING) fail('只能取消待審核的請假');
+    l.status = LEAVE_STATUS.CANCELLED; db.update('leaves', l); return leaveView(S, l);
+  },
+
+  myLeaves: function (db, env, ctx, p, S) {
+    var s = viewStudent(db, ctx, p);
+    return db.all('leaves').filter(function (l) { return l.studentId === s.id; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (l) { return leaveView(S, l); });
+  },
+
+  uploadLeaveProof: function (db, env, ctx, p, S) {
+    var s = requireStudent(db, ctx), l = byId(db, 'leaves', p.id);
+    if (!l || l.studentId !== s.id) fail('找不到此請假');
+    if (l.status === LEAVE_STATUS.CANCELLED || l.status === LEAVE_STATUS.REJECTED) fail('此請假已' + l.status + '，不需上傳證明');
+    var mime = str(p.mimeType).toLowerCase();
+    if (PROOF_MIME.indexOf(mime) < 0) fail('只接受照片（JPG、PNG、HEIC）或 PDF');
+    var data = str(p.data).replace(/^data:[^,]*,/, '');
+    if (!data) fail('檔案是空的');
+    if (data.length * 3 / 4 > PROOF_MAX_MB * 1024 * 1024) fail('檔案太大，請小於 ' + PROOF_MAX_MB + ' MB');
+    var ids = splitList(l.proofIds), names = splitList(l.proofNames);
+    if (ids.length >= PROOF_MAX_FILES) fail('每筆請假最多 ' + PROOF_MAX_FILES + ' 份證明');
+    var ext = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1].replace('jpeg', 'jpg');
+    var fname = l.date + '_' + s.id + '_' + s.name + '_' + l.leaveType + '_' + (ids.length + 1) + '.' + ext;
+    ids.push(env.saveFile({ name: fname, mimeType: mime, data: data })); names.push(str(p.name).replace(/[|]/g, '') || fname);
+    l.proofIds = ids.join('|'); l.proofNames = names.join('|');
+    db.update('leaves', l);
+    env.notify(adminUserIds(db), '【請假證明】' + s.name + '（' + s.id + '）已上傳 ' + l.date + ' ' + l.leaveType + ' 的證明');
+    return leaveView(S, l);
+  },
+
+  deleteLeaveProof: function (db, env, ctx, p, S) {
+    var s = requireStudent(db, ctx), l = byId(db, 'leaves', p.id);
+    if (!l || l.studentId !== s.id) fail('找不到此請假'); if (l.status !== LEAVE_STATUS.PENDING) fail('審核後就不能刪除證明，如需更正請洽老師');
+    var ids = splitList(l.proofIds), names = splitList(l.proofNames), i = +p.index;
+    if (!(i >= 0 && i < ids.length)) fail('找不到此檔案');
+    try { env.deleteFile(ids[i]); } catch (e) { }
+    ids.splice(i, 1); names.splice(i, 1);
+    l.proofIds = ids.join('|'); l.proofNames = names.join('|');
+    db.update('leaves', l); return leaveView(S, l);
+  },
+
+  getLeaveProof: function (db, env, ctx, p) {
+    var l = byId(db, 'leaves', p.id); if (!l) fail('找不到此請假');
+    if (!findAdmin(db, ctx.userId)) { var s = findStudent(db, ctx.userId); if (!s || s.id !== l.studentId) fail('沒有權限查看'); }
+    var ids = splitList(l.proofIds), i = +p.index || 0; if (!ids[i]) fail('找不到此檔案');
+    var f = env.readFile(ids[i]); f.name = splitList(l.proofNames)[i] || f.name; return f;
+  },
+
+  /* ----- 行事曆與專業知識 ----- */
+  /** 學生：依自己的梯次、領域列出（專業知識可看兩個領域）；教師管理：manage=true 列出全部 */
+  listResources: function (db, env, ctx, p, S) {
+    var rows = db.all('resources').filter(function (r) { return !p.section || r.section === p.section; });
+    if (p.manage) {
+      requireAdmin(db, ctx);
+      rows = rows.filter(function (r) { return (!p.cohort || p.cohort === 'all' || r.cohort === p.cohort || (p.cohort === 'current' && (!r.cohort || csvList(S.CURRENT_COHORTS).indexOf(r.cohort) >= 0))) && (!p.domain || r.domain === p.domain); });
+    } else {
+      var s = viewStudent(db, ctx, p);
+      rows = rows.filter(function (r) { return resourceVisible(r, s) && (!p.domain || !r.domain || r.domain === p.domain); });
+    }
+    return rows.sort(function (a, b) { return (num(a.sort, 999) - num(b.sort, 999)) || (a.updatedAt < b.updatedAt ? 1 : -1); }).map(resourcePublic);
+  },
+
+  getResourceFile: function (db, env, ctx, p) {
+    var r = byId(db, 'resources', p.id); if (!r || !r.fileId) fail('找不到檔案');
+    if (!findAdmin(db, ctx.userId)) { var s = viewStudent(db, ctx, p); if (!resourceVisible(r, s)) fail('沒有權限查看'); }
+    var f = env.readFile(r.fileId); f.name = r.fileName || f.name; return f;
+  },
+
+  saveResource: function (db, env, ctx, p, S) {
+    var a = requireAdmin(db, ctx), x = p.resource || {}, now = env.now();
+    if (RESOURCE_SECTIONS.indexOf(x.section) < 0) fail('類別錯誤');
+    if (!str(x.title)) fail('請填寫標題');
+    var cohort = str(x.cohort); if (cohort && !/^\d+-\w+$/.test(cohort)) fail('梯次格式應為「學年度-梯次」，例如 115-1；留空代表所有梯次');
+    var domain = str(x.domain); if (domain && csvList(S.DOMAINS).indexOf(domain) < 0) fail('領域應為：' + csvList(S.DOMAINS).join('、') + '，或留空代表全部');
+    var link = str(x.link); if (link && !/^https?:\/\//i.test(link)) fail('連結需以 http:// 或 https:// 開頭');
+    var old = x.id ? byId(db, 'resources', x.id) : null; if (x.id && !old) fail('找不到此項目');
+    var rec = old || { id: uid('D'), fileId: '', fileName: '', mimeType: '' };
+    rec.section = x.section; rec.cohort = cohort; rec.domain = domain; rec.topic = str(x.topic); rec.title = str(x.title); rec.content = str(x.content);
+    rec.link = link; rec.sort = str(x.sort); rec.published = x.published === 'N' ? 'N' : 'Y'; rec.updatedBy = a.name; rec.updatedAt = now.stamp;
+    var f = p.file;
+    if (f && f.data) {
+      var mime = str(f.mimeType).toLowerCase(), data = str(f.data).replace(/^data:[^,]*,/, '');
+      if (RESOURCE_MIME.indexOf(mime) < 0) fail('只接受 PDF 或圖片（JPG、PNG）');
+      if (data.length * 3 / 4 > RESOURCE_MAX_MB * 1024 * 1024) fail('檔案太大，請小於 ' + RESOURCE_MAX_MB + ' MB');
+      var ext = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1].replace('jpeg', 'jpg');
+      var fid = env.saveFile({ name: rec.section + '_' + (cohort || '全部梯次') + '_' + (domain || '全部領域') + '_' + rec.title + '.' + ext, mimeType: mime, data: data }, 'resource');
+      if (rec.fileId) { try { env.deleteFile(rec.fileId); } catch (e) { } }
+      rec.fileId = fid; rec.fileName = str(f.name) || rec.title + '.' + ext; rec.mimeType = mime;
+    } else if (p.removeFile && rec.fileId) { try { env.deleteFile(rec.fileId); } catch (e) { } rec.fileId = ''; rec.fileName = ''; rec.mimeType = ''; }
+    if (!rec.fileId && !rec.link && !rec.content) fail('請上傳檔案、填寫連結或內容（至少一項）');
+    if (old) db.update('resources', rec); else db.insert('resources', rec);
+    if (p.notify && rec.published === 'Y') {
+      var ids = db.all('students').filter(function (s) { return s.lineUserId && isCurrentStudent(S, s, REQ.today) && resourceVisible(rec, s); }).map(function (s) { return s.lineUserId; });
+      env.notify(ids, '【' + (CALENDAR_SECTIONS.indexOf(rec.section) >= 0 ? '行事曆' : '專業知識') + '】' + (old ? '已更新' : '新增') + '：' + rec.title + (rec.cohort ? '（' + rec.cohort + (rec.domain ? ' ' + rec.domain : '') + '）' : '') + '\n請到學生專區查看');
+    }
+    return resourcePublic(rec);
+  },
+
+  deleteResource: function (db, env, ctx, p) {
+    requireAdmin(db, ctx);
+    var r = byId(db, 'resources', p.id); if (!r) fail('找不到此項目');
+    if (r.fileId) { try { env.deleteFile(r.fileId); } catch (e) { } }
+    db.remove('resources', p.id); return true;
+  },
+
+  /* ----- 教師：出缺勤 ----- */
+  report: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    var now = env.now(), from = isDate(p.from) ? p.from : now.date, to = isDate(p.to) ? p.to : now.date;
+    if (from > to) fail('起始日期不可晚於結束日期');
+    var students = db.all('students').filter(function (s) {
+      if (p.studentId) return s.id === p.studentId;
+      if (s.active !== 'Y' && !p.includeInactive) return false;
+      if (!matchCohortFilter(S, s, p.cohort === undefined ? 'current' : p.cohort, p.domain)) return false;
+      return p.allActive || ((!s.startDate || s.startDate <= to) && (!s.endDate || s.endDate >= from));
+    });
+    return { from: from, to: to, today: now.date, rows: buildReport(db, env, S, students, from, to) };
+  },
+
+  manualPunch: function (db, env, ctx, p) {
+    var a = requireAdmin(db, ctx), s = studentOf(db, p.studentId);
+    if (!isDate(p.date) || toMin(p.time) === null) fail('請填寫日期與時間');
+    var rec = { id: uid('P'), studentId: s.id, name: s.name, date: p.date, type: p.type === 'OUT' ? 'OUT' : 'IN', time: p.time, lat: '', lng: '', accuracy: '', distance: '', source: '教師補登：' + a.name, note: str(p.note), createdAt: env.now().stamp, temp: '', voided: '' };
+    db.insert('attendance', rec); return rec;
+  },
+
+  voidPunch: function (db, env, ctx, p) {
+    var a = requireAdmin(db, ctx), r = byId(db, 'attendance', p.id); if (!r) fail('找不到此打卡紀錄');
+    r.voided = p.restore ? '' : 'Y'; r.note = str(r.note) + (r.note ? '；' : '') + (p.restore ? '恢復' : '作廢') + '（' + a.name + '）' + (str(p.note) ? '：' + str(p.note) : '');
+    db.update('attendance', r); return r;
+  },
+
+  /* ----- 教師：打卡報備認定 ----- */
+  listPunchReports: function (db, env, ctx, p) {
+    requireAdmin(db, ctx);
+    var att = groupBy(db.all('attendance'), 'studentId');
+    return db.all('reports').filter(function (r) { return !p.status || r.status === p.status; }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; })
+      .map(function (r) { r.punches = (att[r.studentId] || []).filter(function (x) { return x.date === r.date; }).map(function (x) { return pick(x, ['id', 'type', 'time', 'source', 'voided']); }); return r; });
+  },
+
+  decidePunchReport: function (db, env, ctx, p) {
+    var a = requireAdmin(db, ctx), r = byId(db, 'reports', p.id); if (!r) fail('找不到此報備');
+    if (r.status !== '待處理') fail('此報備已處理');
+    var now = env.now();
+    if (p.decision === '認定') {
+      var inT = str(p.inTime), outT = str(p.outTime);
+      if (inT && toMin(inT) === null) fail('到院時間格式錯誤'); if (outT && toMin(outT) === null) fail('離院時間格式錯誤');
+      if (!inT && !outT) fail('請至少認定到院或離院時間');
+      db.all('attendance').filter(function (x) { return x.studentId === r.studentId && x.date === r.date && x.voided !== 'Y' && ((inT && x.type === 'IN') || (outT && x.type === 'OUT')); })
+        .forEach(function (x) { x.voided = 'Y'; x.note = str(x.note) + (x.note ? '；' : '') + '由教師認定時間取代（' + a.name + '）'; db.update('attendance', x); });
+      [['IN', inT], ['OUT', outT]].forEach(function (t) {
+        if (!t[1]) return;
+        db.insert('attendance', { id: uid('P'), studentId: r.studentId, name: r.name, date: r.date, type: t[0], time: t[1], lat: '', lng: '', accuracy: '', distance: '', source: '教師認定：' + a.name, note: '打卡報備 ' + r.kind, createdAt: now.stamp, temp: '', voided: '' });
+      });
+      r.status = '已認定'; r.decidedIn = inT; r.decidedOut = outT;
+    } else if (p.decision === '裁決') {
+      if (!str(p.note)) fail('請填寫裁決說明');
+      r.status = '已裁決';
+    } else fail('處理方式錯誤');
+    r.decidedBy = a.name; r.note = str(p.note); r.decidedAt = now.stamp;
+    delete r.punches; db.update('reports', r);
+    var s = byId(db, 'students', r.studentId);
+    if (s && s.lineUserId) env.notify([s.lineUserId], '【打卡報備結果】' + r.date + ' ' + r.kind + '：' + r.status + (r.decidedIn ? '\n認定到院 ' + r.decidedIn : '') + (r.decidedOut ? '\n認定離院 ' + r.decidedOut : '') + (r.note ? '\n說明：' + r.note : ''));
+    return r;
+  },
+
+  /* ----- 教師：請假 ----- */
+  listLeaves: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    return db.all('leaves').filter(function (l) { return (!p.status || l.status === p.status) && (!p.studentId || l.studentId === p.studentId); })
+      .sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; }).map(function (l) { return leaveView(S, l); });
+  },
+
+  reviewLeave: function (db, env, ctx, p, S) {
+    var a = requireAdmin(db, ctx), l = byId(db, 'leaves', p.id); if (!l) fail('找不到此請假');
+    if (p.decision !== LEAVE_STATUS.APPROVED && p.decision !== LEAVE_STATUS.REJECTED) fail('審核結果錯誤');
+    l.status = p.decision; l.reviewer = a.name; l.reviewNote = str(p.note); l.reviewedAt = env.now().stamp;
+    db.update('leaves', l);
+    var s = byId(db, 'students', l.studentId), L = s ? ledgerOf(db, env, S, s) : null;
+    if (s && s.lineUserId) env.notify([s.lineUserId], '【請假審核結果】' + l.date + ' ' + l.period + ' ' + l.leaveType + '：' + l.status + (l.reviewNote ? '\n意見：' + l.reviewNote : '') +
+      (L && l.status === LEAVE_STATUS.APPROVED ? '\n目前請假累計 ' + L.leaveHours + ' 小時' + (L.leaveMakeup ? '，需補實習 ' + L.leaveMakeup + ' 小時（超過 ' + S.LEAVE_FREE_HOURS + ' 小時部分 ×' + S.LEAVE_MAKEUP_RATIO + '）' : '（' + S.LEAVE_FREE_HOURS + ' 小時內免補）') : ''));
+    var v = leaveView(S, l); v.ledger = L; return v;
+  },
+
+  /* ----- 補實習登記 ----- */
+  listMakeups: function (db, env, ctx, p) {
+    requireAdmin(db, ctx);
+    return db.all('makeups').filter(function (m) { return (!p.kind || m.kind === p.kind) && (!p.studentId || m.studentId === p.studentId); })
+      .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  },
+
+  saveMakeup: function (db, env, ctx, p, S) {
+    var a = requireAdmin(db, ctx), m = p.makeup || {}, s = studentOf(db, m.studentId);
+    if (MAKEUP_KINDS.indexOf(m.kind) < 0) fail('類別錯誤');
+    if (!isDate(m.date)) fail('請填寫日期');
+    var h = num(m.hours, NaN);
+    if (m.kind === '免計遲到') h = 0;
+    else if (isNaN(h)) fail('請填寫時數');
+    if (m.kind !== '時數調整' && h < 0) fail('時數不可為負數');
+    if ((m.kind === '時數調整' || m.kind === '免計遲到') && !str(m.reason)) fail('請填寫說明（例如與學校老師討論結果）');
+    var rec = { id: m.id || uid('M'), studentId: s.id, name: s.name, date: m.date, kind: m.kind, hours: h, reason: str(m.reason), decidedBy: a.name, updatedAt: env.now().stamp };
+    if (m.id) db.update('makeups', rec); else db.insert('makeups', rec);
+    if (!m.id && s.lineUserId && (m.kind === '指定補時' && h > 0 || m.kind === '時數調整')) {
+      var L = ledgerOf(db, env, S, s);
+      env.notify([s.lineUserId], '【補實習通知】' + rec.date + ' ' + rec.kind + ' ' + (h > 0 ? '+' : '') + h + ' 小時' + (rec.reason ? '\n說明：' + rec.reason : '') + '\n目前應補 ' + L.required + ' 小時，尚需 ' + L.remaining + ' 小時');
+    }
+    return rec;
+  },
+
+  deleteMakeup: function (db, env, ctx, p) { requireAdmin(db, ctx); db.remove('makeups', p.id); return true; },
+
+  /* ----- 學生名單 ----- */
+  listStudents: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    return db.all('students').filter(function (s) { return matchCohortFilter(S, s, p.cohort || 'all', p.domain); }).map(studentPublic).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+  },
+
+  saveStudent: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    var x = p.student || {}, id = str(x.id);
+    if (!id || !str(x.name)) fail('學號與姓名為必填');
+    if ((x.startDate && !isDate(x.startDate)) || (x.endDate && !isDate(x.endDate)) || (x.accessUntil && !isDate(x.accessUntil))) fail('日期格式應為 yyyy-mm-dd');
+    if (!normYear(x.year) || !normBatch(x.batch) || !str(x.domain)) fail('學年度、梯次、領域為必填');
+    if (csvList(S.DOMAINS).indexOf(str(x.domain)) < 0) fail('領域應為：' + csvList(S.DOMAINS).join('、'));
+    var exist = byId(db, 'students', id);
+    if (p.isNew && exist) fail('學號 ' + id + ' 已存在');
+    var rec = exist || { id: id, bindCode: randCode(6), lineUserId: '', lineName: '', active: 'Y' };
+    ['name', 'school', 'dept', 'unit', 'startDate', 'endDate', 'phone', 'note', 'domain', 'accessUntil'].forEach(function (k) { rec[k] = str(x[k]); });
+    rec.year = normYear(x.year); rec.batch = normBatch(x.batch);
+    if (x.active === 'Y' || x.active === 'N') rec.active = x.active;
+    if (exist) db.update('students', rec); else db.insert('students', rec);
+    return studentPublic(rec);
+  },
+
+  importStudents: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    var rows = p.rows || [], added = 0, updated = 0, errors = [], map = {};
+    db.all('students').forEach(function (s) { map[s.id] = s; });
+    rows.forEach(function (r, i) {
+      var id = str(r.id), name = str(r.name);
+      if (!id || !name) { errors.push('第 ' + (i + 1) + ' 列缺學號或姓名'); return; }
+      if ((r.startDate && !isDate(str(r.startDate))) || (r.endDate && !isDate(str(r.endDate)))) { errors.push('第 ' + (i + 1) + ' 列日期格式錯誤'); return; }
+      if (!normYear(r.year) || !normBatch(r.batch)) { errors.push('第 ' + (i + 1) + ' 列缺學年度或梯次'); return; }
+      if (csvList(S.DOMAINS).indexOf(str(r.domain)) < 0) { errors.push('第 ' + (i + 1) + ' 列領域應為 ' + csvList(S.DOMAINS).join('／')); return; }
+      var rec = map[id] || { id: id, bindCode: randCode(6), lineUserId: '', lineName: '', active: 'Y', note: '' };
+      ['name', 'school', 'dept', 'unit', 'startDate', 'endDate', 'phone', 'domain'].forEach(function (k) { if (r[k] !== undefined) rec[k] = str(r[k]); });
+      rec.year = normYear(r.year); rec.batch = normBatch(r.batch);
+      if (map[id]) { db.update('students', rec); updated++; } else { db.insert('students', rec); map[id] = rec; added++; }
+    });
+    return { added: added, updated: updated, errors: errors };
+  },
+
+  resetStudentBinding: function (db, env, ctx, p) {
+    requireAdmin(db, ctx);
+    var s = studentOf(db, p.id);
+    s.lineUserId = ''; s.lineName = ''; s.bindCode = randCode(6); db.update('students', s); return studentPublic(s);
+  },
+
+  /* ----- LINE 使用者管理 ----- */
+  listLineUsers: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    var students = {}, adminsByUid = {};
+    db.all('students').forEach(function (s) { students[s.id] = s; });
+    db.all('admins').forEach(function (a) { if (a.lineUserId) adminsByUid[a.lineUserId] = a; });
+    var seen = {}, out = db.all('users').map(function (u) { seen[u.id] = 1; return u; });
+    db.all('students').forEach(function (s) { if (s.lineUserId && !seen[s.lineUserId]) { seen[s.lineUserId] = 1; out.push({ id: s.lineUserId, lineName: s.lineName, role: '學生', studentId: s.id, status: '正常', firstSeen: '', lastSeen: '', note: '' }); } });
+    return out.map(function (u) {
+      var a = adminsByUid[u.id], st = db.all('students').filter(function (s) { return s.lineUserId === u.id; })[0];
+      var o = pick(u, ['id', 'lineName', 'status', 'firstSeen', 'lastSeen', 'note']);
+      o.role = a ? '教師' : st ? '學生' : '未綁定';
+      if (a) o.adminName = a.name;
+      if (st) { o.student = pick(st, ['id', 'name', 'year', 'batch', 'domain', 'accessUntil']); o.cohort = cohortOf(st); o.current = isCurrentStudent(S, st, REQ.today); }
+      return o;
+    }).sort(function (x, y) { return (x.lastSeen || '') < (y.lastSeen || '') ? 1 : -1; });
+  },
+
+  /** 移除：解除學生綁定、刪除使用者紀錄（日後若仍是當梯且名單核對無誤可再登入）；停用：另外封鎖此 LINE 帳號，不能再使用本系統 */
+  removeLineUsers: function (db, env, ctx, p) {
+    var me = requireAdmin(db, ctx), ids = p.userIds || [], block = !!p.block, done = 0, skipped = [];
+    var admins = {}; db.all('admins').forEach(function (a) { if (a.lineUserId) admins[a.lineUserId] = a; });
+    ids.forEach(function (uidv) {
+      if (admins[uidv]) { skipped.push((admins[uidv].name || '教師') + '（教師請在「管理人」分頁處理）'); return; }
+      db.all('students').filter(function (s) { return s.lineUserId === uidv; }).forEach(function (s) { s.lineUserId = ''; s.lineName = ''; s.bindCode = randCode(6); db.update('students', s); });
+      var u = userRec(db, uidv);
+      if (block) {
+        var rec = u || { id: uidv, lineName: '', role: '未綁定', studentId: '', firstSeen: '', lastSeen: '' };
+        rec.status = '已停用'; rec.note = '由 ' + me.name + ' 於 ' + env.now().stamp + ' 停用'; rec.role = '未綁定'; rec.studentId = '';
+        if (u) db.update('users', rec); else db.insert('users', rec);
+      } else if (u) db.remove('users', uidv);
+      done++;
+    });
+    return { done: done, skipped: skipped };
+  },
+
+  unblockLineUser: function (db, env, ctx, p) {
+    var me = requireAdmin(db, ctx), u = userRec(db, p.userId); if (!u) fail('查無此使用者');
+    u.status = '正常'; u.note = '由 ' + me.name + ' 於 ' + env.now().stamp + ' 恢復'; db.update('users', u); return u;
+  },
+
+  /** 清除非當梯：解除所有非當梯學生的 LINE 綁定並移除其使用者紀錄 */
+  purgeNonCurrent: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    var targets = db.all('students').filter(function (s) { return s.lineUserId && !isCurrentStudent(S, s, REQ.today); });
+    if (p.dryRun) return { count: targets.length, names: targets.map(function (s) { return s.name + '（' + (cohortOf(s) || '未設梯次') + '）'; }) };
+    return ACTIONS.removeLineUsers(db, env, ctx, { userIds: targets.map(function (s) { return s.lineUserId; }) }, S);
+  },
+
+  /* ----- 管理人 ----- */
+  listAdmins: function (db, env, ctx) {
+    requireAdmin(db, ctx);
+    return db.all('admins').map(function (a) { var o = pick(a, ['id', 'name', 'role', 'lineName', 'inviteCode', 'active', 'createdAt']); o.bound = !!a.lineUserId; return o; });
+  },
+  inviteAdmin: function (db, env, ctx, p) {
+    requireSuper(db, ctx);
+    if (!str(p.name)) fail('請輸入姓名');
+    var a = { id: uid('A'), name: str(p.name), role: p.role === 'super' ? 'super' : 'teacher', lineUserId: '', lineName: '', inviteCode: randCode(8), active: 'Y', createdAt: env.now().stamp };
+    db.insert('admins', a); return a;
+  },
+  updateAdmin: function (db, env, ctx, p) {
+    var me = requireSuper(db, ctx), a = byId(db, 'admins', p.id); if (!a) fail('查無管理人');
+    var role = p.role === 'super' ? 'super' : (p.role === 'teacher' ? 'teacher' : a.role), active = p.active === 'N' ? 'N' : (p.active === 'Y' ? 'Y' : a.active);
+    if (a.id === me.id && (role !== 'super' || active !== 'Y')) fail('不能移除自己的主管理人權限');
+    a.role = role; a.active = active;
+    if (p.newInvite) { a.lineUserId = ''; a.lineName = ''; a.inviteCode = randCode(8); }
+    db.update('admins', a);
+    return a;
+  },
+  deleteAdmin: function (db, env, ctx, p) {
+    var me = requireSuper(db, ctx); if (p.id === me.id) fail('不能刪除自己');
+    db.remove('admins', p.id);
+    return true;
+  },
+
+  /* ----- 設定與假日 ----- */
+  getSettings: function (db, env, ctx, p, S) {
+    requireSuper(db, ctx);
+    return { settings: DEFAULT_SETTINGS.map(function (d) { return { id: d[0], value: S[d[0]], note: d[2] }; }), holidays: db.all('holidays') };
+  },
+  saveSettings: function (db, env, ctx, p) {
+    requireSuper(db, ctx);
+    var vals = p.values || {}, keys = DEFAULT_SETTINGS.map(function (d) { return d[0]; });
+    if (vals.GEOFENCES !== undefined && !parseGeofences(vals.GEOFENCES).length) fail('院區範圍格式錯誤，應為：緯度,經度,半徑');
+    ['WORK_START', 'WORK_END', 'URGENT_LEAVE_DEADLINE'].forEach(function (k) { if (vals[k] !== undefined && toMin(vals[k]) === null) fail(k + ' 時間格式應為 HH:mm'); });
+    var existing = {}; db.all('settings').forEach(function (r) { existing[r.id] = r; });
+    Object.keys(vals).forEach(function (k) {
+      if (keys.indexOf(k) < 0 || k === 'ADMIN_BOOTSTRAP_CODE') return;
+      var note = DEFAULT_SETTINGS.filter(function (d) { return d[0] === k; })[0][2];
+      var row = { id: k, value: str(vals[k]), note: note };
+      if (existing[k]) db.update('settings', row); else db.insert('settings', row);
+    });
+    if (p.holidays) db.replaceAll('holidays', p.holidays.filter(function (h) { return isDate(h.id); }).map(function (h) { return { id: h.id, name: str(h.name) }; }));
+    return true;
+  }
+};
+
+var WRITE_ACTIONS = ['me', 'saveResource', 'deleteResource', 'removeLineUsers', 'unblockLineUser', 'purgeNonCurrent', 'bindStudent', 'bindAdmin', 'punch', 'submitPunchReport', 'submitLeave', 'cancelLeave', 'uploadLeaveProof', 'deleteLeaveProof', 'manualPunch', 'voidPunch', 'decidePunchReport', 'reviewLeave', 'saveMakeup', 'deleteMakeup', 'saveStudent', 'importStudents', 'resetStudentBinding', 'inviteAdmin', 'updateAdmin', 'deleteAdmin', 'saveSettings'];
+
+function handleAction(db, env, ctx, action, params) {
+  try {
+    var fn = ACTIONS[action]; if (!fn) fail('未知的操作：' + action);
+    if (!ctx || !ctx.userId) fail('尚未登入 LINE');
+    var S = loadSettings(db);
+    REQ.S = S; REQ.today = env.now().date;
+    var u = userRec(db, ctx.userId);
+    if (u && u.status === '已停用' && !findAdmin(db, ctx.userId)) fail('此 LINE 帳號已被管理人停用，無法使用本系統。如有疑問請洽臨床教師');
+    return { ok: true, data: fn(db, env, ctx, params || {}, S) };
+  } catch (e) {
+    if (e && e.appError) return { ok: false, error: e.message };
+    return { ok: false, error: '系統錯誤：' + (e && e.message ? e.message : e) };
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { handleAction: handleAction, computeDay: computeDay, SCHEMA: SCHEMA, DEFAULT_SETTINGS: DEFAULT_SETTINGS };
+
+/* 記憶體資料庫（展示版與測試用） */
+function createMemDb(seed) {
+  var data = seed || {};
+  Object.keys(SCHEMA).forEach(function (t) { data[t] = data[t] || []; });
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  return {
+    data: data,
+    all: function (t) { return data[t].map(clone); },
+    insert: function (t, o) { data[t].push(clone(o)); },
+    update: function (t, o) {
+      var i = data[t].findIndex(function (x) { return x.id === o.id; });
+      if (i < 0) data[t].push(clone(o)); else Object.assign(data[t][i], clone(o));
+    },
+    remove: function (t, id) { data[t] = data[t].filter(function (x) { return x.id !== id; }); },
+    replaceAll: function (t, rows) { data[t] = rows.map(clone); }
+  };
+}
+if (typeof module !== 'undefined') module.exports = { createMemDb: createMemDb };
+
+/* =====================================================================
+ * 前端共用：登入、API 呼叫、展示模式、介面小工具
+ * ===================================================================== */
+var CFG = window.APP_CONFIG || {};
+var DEMO = !CFG.API_URL || /[?&]demo=1/.test(location.search);
+var App = { idToken: null, ctx: null, simLoc: 'in' };
+
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+async function initAuth(role) {
+  if (DEMO) {
+    App.ctx = role === 'teacher' ? { userId: 'Udemo-teacher', lineName: '示範老師' } : { userId: 'Udemo-student', lineName: '示範學生' };
+    return;
+  }
+  if (typeof liff === 'undefined') throw new Error('無法載入 LINE LIFF SDK，請確認網路連線');
+  await liff.init({ liffId: role === 'teacher' ? CFG.TEACHER_LIFF_ID : CFG.STUDENT_LIFF_ID });
+  if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); await new Promise(function () {}); }
+  App.idToken = liff.getIDToken();
+  if (!App.idToken) throw new Error('取不到 LINE 身分，請確認 LIFF 已開啟 openid 權限');
+}
+
+async function api(action, params) {
+  if (DEMO) {
+    await sleep(120 + Math.random() * 120);
+    var r = handleAction(demoDb(), demoEnv(), App.ctx, action, JSON.parse(JSON.stringify(params || {})));
+    if (!r.ok) throw new Error(r.error);
+    return JSON.parse(JSON.stringify(r.data === undefined ? null : r.data));
+  }
+  var res = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, params: params || {}, idToken: App.idToken }) });
+  if (!res.ok) throw new Error('連線失敗（' + res.status + '）');
+  var j = await res.json();
+  if (!j.ok) {
+    if (/登入已過期/.test(j.error) && typeof liff !== 'undefined') { liff.logout(); liff.login({ redirectUri: location.href }); }
+    throw new Error(j.error);
+  }
+  return j.data;
+}
+
+/* ---------------- 專區切換與網址參數 ---------------- */
+/** 圖文選單連結可帶 ?tab=xxx（LIFF 會以 liff.state 轉送） */
+function initialTab(valid) {
+  try {
+    var q = new URLSearchParams(location.search), t = q.get('tab');
+    if (!t && q.get('liff.state')) { var m = decodeURIComponent(q.get('liff.state')).match(/tab=(\w+)/); t = m && m[1]; }
+    return valid.indexOf(t) >= 0 ? t : null;
+  } catch (e) { return null; }
+}
+function zoneUrl(zone) { var id = zone === 'teacher' ? CFG.TEACHER_LIFF_ID : CFG.STUDENT_LIFF_ID; return id ? 'https://liff.line.me/' + id : ''; }
+function goZone(zone) {
+  var u = zoneUrl(zone);
+  if (!u) { toast(DEMO ? '展示版：' + (zone === 'teacher' ? '請看右邊的教師專區' : '請在左邊學生畫面上方「模擬」選「教師（進入學生專區）」') : '尚未設定 ' + (zone === 'teacher' ? '教師' : '學生') + '專區 LIFF ID'); return; }
+  location.href = u;
+}
+
+/* ---------------- 定位 ---------------- */
+function getPosition() {
+  if (DEMO && App.simLoc !== 'real') {
+    var f = (App.config && App.config.geofences[0]) || { lat: 25.0961, lng: 121.5199 };
+    return sleep(500).then(function () {
+      return App.simLoc === 'in' ? { lat: f.lat + 0.0007, lng: f.lng + 0.0004, accuracy: 15 } : { lat: f.lat + 0.018, lng: f.lng + 0.011, accuracy: 22 };
+    });
+  }
+  return new Promise(function (resolve, reject) {
+    if (!navigator.geolocation) return reject(new Error('此裝置不支援定位'));
+    navigator.geolocation.getCurrentPosition(function (p) {
+      resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy });
+    }, function (e) {
+      var m = e.code === 1 ? '定位權限被拒絕。請開啟手機定位，並允許 LINE 使用位置資訊（iPhone：設定 › LINE › 位置；Android：設定 › 應用程式 › LINE › 權限 › 位置）後重新開啟。'
+        : e.code === 3 ? '定位逾時，請移到窗邊或戶外後重試' : '無法取得定位，請確認手機定位已開啟';
+      reject(new Error(m));
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  });
+}
+function nearestFence(cfg, pos) {
+  var best = null;
+  (cfg.geofences || []).forEach(function (f) { var d = distanceM(pos.lat, pos.lng, f.lat, f.lng); var over = d - f.radius; if (!best || over < best.over) best = { d: d, over: over, inside: over <= 0 }; });
+  return best;
+}
+function fmtDist(m) { return m >= 1000 ? (m / 1000).toFixed(1) + ' 公里' : m + ' 公尺'; }
+
+/* ---------------- 請假證明：讀檔、壓縮、預覽 ---------------- */
+function readFileB64(file) {
+  return new Promise(function (resolve, reject) {
+    var r = new FileReader(); r.onload = function () { resolve(String(r.result)); }; r.onerror = function () { reject(new Error('讀取檔案失敗')); }; r.readAsDataURL(file);
+  });
+}
+/** 照片會縮到長邊 maxSide（預設 1600px）、轉 JPG；PDF 原檔上傳（預設上限 5MB） */
+async function prepareProof(file, opt) {
+  opt = opt || {}; var maxSide = opt.maxSide || 1600, pdfMB = opt.pdfMB || 5;
+  var type = (file.type || '').toLowerCase();
+  if (!type && /\.pdf$/i.test(file.name)) type = 'application/pdf';
+  if (!type && /\.(heic|heif)$/i.test(file.name)) type = 'image/heic';
+  if (type === 'application/pdf') {
+    if (file.size > pdfMB * 1024 * 1024) throw new Error('PDF 太大（需小於 ' + pdfMB + 'MB）');
+    return { name: file.name, mimeType: type, data: await readFileB64(file) };
+  }
+  if (!/^image\//.test(type)) throw new Error('只接受照片或 PDF');
+  var url = await readFileB64(file);
+  try {
+    var img = await new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = rej; i.src = url; });
+    var k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return { name: file.name.replace(/\.\w+$/, '') + '.jpg', mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.82) };
+  } catch (e) {
+    if (file.size > 5 * 1024 * 1024) throw new Error('照片太大，請改用截圖或較小的照片');
+    return { name: file.name, mimeType: type, data: url };
+  }
+}
+async function uploadProofs(leaveId, files) {
+  for (var i = 0; i < files.length; i++) {
+    var f = await prepareProof(files[i]);
+    await api('uploadLeaveProof', { id: leaveId, name: f.name, mimeType: f.mimeType, data: f.data });
+  }
+}
+function proofButtons(l) {
+  var names = l.proofNames ? String(l.proofNames).split('|') : [];
+  return names.map(function (n, i) { return '<button class="btn sm light" data-proof="' + esc(l.id) + '" data-i="' + i + '" title="' + esc(n) + '">📎 證明' + (names.length > 1 ? i + 1 : '') + '</button>'; }).join(' ');
+}
+function wireProofButtons(root) {
+  $$('[data-proof]', root).forEach(function (b) { b.onclick = function () { viewProof(b.dataset.proof, +b.dataset.i); }; });
+}
+function viewProof(id, i) { viewFile('請假證明', function () { return api('getLeaveProof', { id: id, index: i }); }); }
+
+/* ---------------- 檔案檢視（圖片／PDF） ----------------
+ * LINE 內建瀏覽器（尤其 Android）無法在頁面內直接顯示 PDF，所以用 PDF.js 把每一頁畫成圖片；
+ * PDF.js 載入失敗時，退回用內嵌框架＋「在新視窗開啟」。 */
+var PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/';
+var _pdfjs = null;
+function loadPdfJs() {
+  if (_pdfjs) return _pdfjs;
+  var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('PDF.js 載入逾時')); }, 15000); });
+  _pdfjs = Promise.race([import(PDFJS_BASE + 'pdf.min.mjs'), timeout]).then(function (m) {
+    m.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs';
+    return m;
+  }).catch(function (e) { _pdfjs = null; throw e; });
+  return _pdfjs;
+}
+function b64ToBytes(b64) { var bin = atob(b64), arr = new Uint8Array(bin.length); for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k); return arr; }
+async function renderPdfPages(box, bytes, zoom) {
+  var lib = await loadPdfJs();
+  var doc = await lib.getDocument({ data: bytes }).promise;
+  box.innerHTML = '';
+  var width = Math.max(280, box.clientWidth || 320) * (zoom || 1), dpr = Math.min(2, window.devicePixelRatio || 1);
+  for (var n = 1; n <= doc.numPages; n++) {
+    var page = await doc.getPage(n), v0 = page.getViewport({ scale: 1 }), scale = width / v0.width, vp = page.getViewport({ scale: scale * dpr });
+    var c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = Math.round(width) + 'px'; c.style.display = 'block'; c.style.margin = '0 0 10px'; c.style.border = '1px solid var(--line)'; c.style.borderRadius = '8px'; c.style.background = '#fff';
+    box.appendChild(c);
+    await page.render({ canvasContext: c.getContext('2d'), canvas: c, viewport: vp }).promise;
+  }
+  return doc.numPages;
+}
+/** fetcher() 回傳 {name, mimeType, data(base64)} */
+function viewFile(title, fetcher) {
+  modal(title, loadingHtml('載入中…'), async function (body) {
+    try {
+      var f = await fetcher(), bytes = b64ToBytes(f.data);
+      var url = URL.createObjectURL(new Blob([bytes], { type: f.mimeType }));
+      var foot = '<div class="row" style="margin-top:10px"><span class="small muted grow">' + esc(f.name) + '</span><a class="btn sm ghost" href="' + url + '" target="_blank" rel="noopener" download="' + esc(f.name) + '">在新視窗開啟／下載</a></div>';
+      if (/^image\//.test(f.mimeType)) { body.innerHTML = '<div class="scroll"><img src="' + url + '" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line)"></div>' + foot; return; }
+      body.innerHTML = '<div class="row" style="margin-bottom:8px"><span class="small muted grow" id="pgInfo">PDF 載入中…</span><button class="btn sm light" id="zm">放大</button></div><div class="scroll" id="pdfBox" style="max-height:68vh;overflow:auto"></div>' + foot;
+      var zoom = 1, box = $('#pdfBox', body);
+      async function draw() {
+        try { var n = await renderPdfPages(box, bytes, zoom); $('#pgInfo', body).textContent = '共 ' + n + ' 頁' + (zoom > 1 ? '（已放大，可左右捲動）' : '・可用兩指放大'); }
+        catch (e) { $('#zm', body).style.display = 'none'; $('#pgInfo', body).textContent = '無法在頁面內顯示，請按右下「在新視窗開啟」'; box.innerHTML = '<iframe src="' + url + '" title="' + esc(f.name) + '" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:10px"></iframe>'; }
+      }
+      $('#zm', body).onclick = function () { zoom = zoom > 1 ? 1 : 2; this.textContent = zoom > 1 ? '縮小' : '放大'; draw(); };
+      draw();
+    } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  });
+}
+function resourceCard(r, opt) {
+  opt = opt || {};
+  var meta = [r.cohort || '所有梯次', r.domain || (opt.showDomain ? '全部領域' : ''), r.topic].filter(Boolean).map(esc).join('・');
+  return '<div class="card res"><div class="row"><b class="grow">' + esc(r.title) + '</b>' + (r.published === 'N' ? '<span class="pill mute">未發布</span>' : '') + '</div>' +
+    (meta ? '<div class="small muted" style="margin-top:2px">' + meta + '</div>' : '') +
+    (r.content ? '<div class="rules" style="margin-top:8px">' + esc(r.content) + '</div>' : '') +
+    '<div class="row" style="margin-top:10px;gap:6px">' + (r.hasFile ? '<button class="btn sm" data-rf="' + esc(r.id) + '">' + (/pdf/.test(r.mimeType) ? '📄 開啟 PDF' : '🖼 開啟圖片') + '</button>' : '') +
+    (r.link ? '<a class="btn sm ghost" href="' + esc(r.link) + '" target="_blank" rel="noopener">🔗 開啟連結</a>' : '') +
+    '<span class="grow"></span><span class="small muted">' + esc(String(r.updatedAt).slice(0, 10)) + ' 更新</span>' + (opt.manage ? '<button class="btn sm ghost" data-re="' + esc(r.id) + '">編輯</button>' : '') + '</div></div>';
+}
+function wireResourceCards(root, list, getter) {
+  $$('[data-rf]', root).forEach(function (b) { b.onclick = function () { var r = list.filter(function (x) { return x.id === b.dataset.rf; })[0]; viewFile(r.title, function () { return getter('getResourceFile', { id: r.id }); }); }; });
+}
+
+/* ---------------- 介面工具 ---------------- */
+function $(s, root) { return (root || document).querySelector(s); }
+function $$(s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); }
+function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var _toastT;
+function toast(msg, kind) {
+  var t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.className = 'show ' + (kind || ''); clearTimeout(_toastT);
+  _toastT = setTimeout(function () { t.className = kind || ''; }, kind === 'bad' ? 4500 : 2600);
+}
+function modal(title, html, onMount) {
+  var bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal" role="dialog"><h3>' + esc(title) + '<button class="x" aria-label="關閉">✕</button></h3><div class="mbody">' + html + '</div></div>';
+  document.body.appendChild(bg);
+  function close() { bg.remove(); }
+  bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+  $('.x', bg).onclick = close;
+  if (onMount) onMount($('.mbody', bg), close);
+  return close;
+}
+function confirmBox(text, okText) {
+  return new Promise(function (resolve) {
+    modal('請確認', '<p>' + esc(text) + '</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="n">取消</button><button class="btn" data-a="y">' + esc(okText || '確定') + '</button></div>', function (b, close) {
+      $('[data-a=n]', b).onclick = function () { close(); resolve(false); };
+      $('[data-a=y]', b).onclick = function () { close(); resolve(true); };
+    });
+  });
+}
+async function busy(btn, fn) {
+  var old = btn ? btn.innerHTML : ''; if (btn) { btn.disabled = true; btn.innerHTML = '處理中…'; }
+  try { return await fn(); } catch (e) { toast(e.message, 'bad'); throw e; }
+  finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+}
+function loadingHtml(t) { return '<div class="loading"><div class="spin"></div><div>' + esc(t || '載入中…') + '</div></div>'; }
+function todayTW() { return demoEnv().now().date; }
+function ymd(d) { return d.toISOString().slice(0, 10); }
+var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+function fmtDay(d) { return d.slice(5).replace('-', '/') + '（' + WEEK[weekdayOf(d)] + '）'; }
+var FLAG_CLASS = { ok: 'ok', late: 'warn', lateWaived: 'mute', early: 'warn', noIn: 'bad', noOut: 'bad', absent: 'bad', leave: 'info', partialLeave: 'info', pending: 'warn', working: 'ok', extra: 'info' };
+function flagPills(day) {
+  return day.flags.map(function (f) {
+    var extra = f === 'late' ? ' ' + day.lateMin + '分・補' + day.lateHours + 'h' : f === 'lateWaived' ? ' ' + day.lateMin + '分' : f === 'early' ? ' ' + day.earlyMin + '分' : f === 'extra' && day.hours ? ' ' + day.hours + 'h' : '';
+    return '<span class="pill ' + FLAG_CLASS[f] + '">' + FLAG_LABEL[f] + extra + '</span>';
+  }).join(' ');
+}
+function statusPill(s) { var c = { '待審核': 'warn', '核准': 'ok', '駁回': 'bad', '已取消': 'mute', '待處理': 'warn', '已認定': 'ok', '已裁決': 'info', '指定補時': 'warn', '免計遲到': 'mute', '時數調整': 'info', '已補登記': 'ok' }[s] || 'mute'; return '<span class="pill ' + c + '">' + esc(s) + '</span>'; }
+function levelPill(L) { return L.level === 'stop' ? '<span class="pill bad">中止實習</span>' : L.level === 'warn' ? '<span class="pill warn">警示</span>' : ''; }
+function alertsHtml(L) {
+  if (!L || !L.alerts.length) return '';
+  return L.alerts.map(function (a) { return '<div class="alert ' + a.level + '">' + (a.level === 'stop' ? '⛔ ' : a.level === 'warn' ? '⚠️ ' : 'ℹ️ ') + esc(a.text) + '</div>'; }).join('');
+}
+/** 補實習計算明細 */
+function ledgerHtml(L, cfg) {
+  var row = function (k, v, note, cls) { return '<tr class="' + (cls || '') + '"><td>' + k + '</td><td class="num">' + v + '</td><td class="small muted">' + (note || '') + '</td></tr>'; };
+  return '<table class="t ledger"><tbody>' +
+    row('遲到', L.lateCount + ' 次', '超過 ' + cfg.lateWarn + ' 次起每次扣態度分；超過 ' + cfg.lateStop + ' 次中止實習') +
+    row('態度分數扣分', L.deduct ? '−' + L.deduct + ' 分' : '0', '') +
+    row('遲到補時', L.lateHours + ' h', '每 ' + cfg.lateUnitMin + ' 分鐘（含未滿）計 ' + cfg.lateUnitHours + ' 小時') +
+    row('請假累計', L.leaveHours + ' h', cfg.leaveFree + ' 小時（兩天）內免補' + (cfg.leaveExempt.length ? '；不計：' + esc(cfg.leaveExempt.join('、')) : '')) +
+    row('請假補時', L.leaveMakeup + ' h', '超過部分 ×' + cfg.leaveRatio) +
+    (L.assigned ? row('老師指定補時', L.assigned + ' h', '缺席、早退等') : '') +
+    (L.adjust ? row('特殊情事調整', (L.adjust > 0 ? '+' : '') + L.adjust + ' h', '與學校老師討論結果') : '') +
+    row('<b>應補合計</b>', '<b>' + L.required + ' h</b>', '約 ' + L.requiredDays + ' 天；超過 ' + cfg.makeupMaxDays + ' 天（兩週）將終止實習', 'sum') +
+    row('已補', L.done + ' h', '補實習打卡 ' + L.doneByPunch + ' h' + (L.doneManual ? '＋登記 ' + L.doneManual + ' h' : '')) +
+    row('<b>尚需補實習</b>', '<b>' + L.remaining + ' h</b>', '', 'sum') +
+    '</tbody></table>';
+}
+function downloadCSV(name, rows) {
+  var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { c = String(c === undefined || c === null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function demoBar(extra) {
+  if (!DEMO) return '';
+  return '<div class="demo-bar">展示模式：資料只存在這個頁面，重新整理就會還原。' + (extra || '') + '</div>';
+}
+
+/* ---------------- 展示模式資料 ---------------- */
+function demoEnv() {
+  return {
+    now: function () {
+      var parts = {};
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+        .formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+      var h = parts.hour === '24' ? '00' : parts.hour;
+      var date = parts.year + '-' + parts.month + '-' + parts.day, time = h + ':' + parts.minute;
+      return { date: date, time: time, stamp: date + ' ' + time + ':' + parts.second };
+    },
+    saveFile: function (f) { var h = demoFiles(), id = 'F' + Date.now() + Math.random().toString(36).slice(2, 6); h[id] = f; return id; },
+    readFile: function (id) { var f = demoFiles()[id]; if (!f) throw new Error('找不到檔案'); return f; },
+    deleteFile: function (id) { delete demoFiles()[id]; },
+    notify: function (ids, text) { if (DEMO && ids && ids.length) setTimeout(function () { toast('（LINE 推播示意）' + text.split('\n')[0]); }, 900); }
+  };
+}
+function demoFiles() {
+  var holder = window;
+  try { if (window.parent && window.parent !== window && window.parent.__demoHolder) holder = window.parent; } catch (e) { }
+  return holder.__demoFiles || (holder.__demoFiles = {});
+}
+function demoDb() {
+  var holder = window;
+  try { if (window.parent && window.parent !== window && window.parent.__demoHolder) holder = window.parent; } catch (e) { }
+  if (!holder.__demoDbInst) holder.__demoDbInst = createMemDb(seedDemo());
+  return holder.__demoDbInst;
+}
+function seedDemo() {
+  var db = createMemDb(), now = demoEnv().now(), today = now.date;
+  DEFAULT_SETTINGS.forEach(function (d) { db.insert('settings', { id: d[0], value: d[1], note: d[2] }); });
+  db.update('settings', { id: 'LINE_LOGIN_CHANNEL_ID', value: '（展示）' });
+  db.insert('admins', { id: 'A1', name: '示範老師', role: 'super', lineUserId: 'Udemo-teacher', lineName: '示範老師', inviteCode: '', active: 'Y', createdAt: today + ' 08:00:00' });
+  db.insert('admins', { id: 'A2', name: '李臨床老師', role: 'teacher', lineUserId: 'Uli', lineName: 'Li', inviteCode: '', active: 'Y', createdAt: today + ' 08:00:00' });
+  db.insert('admins', { id: 'A3', name: '張組長', role: 'teacher', lineUserId: '', lineName: '', inviteCode: 'K7Q2M9XD', active: 'Y', createdAt: today + ' 08:00:00' });
+  var start = addDays(today, -31), end = addDays(today, 30);
+  // [學號, 姓名, 學校, 科系, 單位, 遲到機率]
+  var names = [['S001', '陳怡君', '臺北醫學大學', '護理學系', '內科病房', 0.12], ['S002', '林冠宇', '國立陽明交通大學', '醫學系', '急診部', 0.22], ['S003', '黃詩涵', '輔仁大學', '職能治療學系', '復健科', 0.04],
+    ['S004', '張家豪', '長庚大學', '物理治療學系', '復健科', 0.45], ['S005', '吳佩珊', '國立臺北護理健康大學', '護理系', '外科病房', 0.06], ['S006', '劉承恩', '中山醫學大學', '醫學檢驗生物技術學系', '檢驗科', 0.1], ['S007', '蔡欣妤', '臺北醫學大學', '藥學系', '藥劑部', 0]];
+  names.forEach(function (n, i) {
+    db.insert('students', { id: n[0], name: n[1], school: n[2], dept: n[3], unit: n[4], startDate: i === 6 ? addDays(today, 1) : start, endDate: end, phone: '09' + (12345678 + i * 1111111), bindCode: randCode(6), lineUserId: i === 0 ? 'Udemo-student' : (i < 6 ? 'Ux' + i : ''), lineName: i === 0 ? '示範學生' : (i < 6 ? n[1] : ''), active: 'Y', note: '', year: '115', batch: '1', domain: i % 2 ? '小兒' : '生理', accessUntil: '' });
+  });
+  db.insert('students', { id: 'S901', name: '鄭宇翔', school: '輔仁大學', dept: '職能治療學系', unit: '復健科', startDate: addDays(today, -160), endDate: addDays(today, -100), phone: '', bindCode: randCode(6), lineUserId: 'Uold1', lineName: '宇翔', active: 'Y', note: '', year: '114', batch: '3', domain: '生理', accessUntil: '' });
+  function u(id, name, role, sid, days, status, note) { db.insert('users', { id: id, lineName: name, role: role, studentId: sid || '', status: status || '正常', firstSeen: addDays(today, -days) + ' 07:50:00', lastSeen: addDays(today, status ? -days + 2 : 0) + ' 07:5' + (days % 10) + ':00', note: note || '' }); }
+  u('Udemo-teacher', '示範老師', '教師', '', 30); u('Uli', 'Li', '教師', '', 30);
+  names.forEach(function (n, i) { if (i < 6) u(i ? 'Ux' + i : 'Udemo-student', i ? n[1] : '示範學生', '學生', n[0], 31 - i); });
+  u('Uold1', '宇翔', '學生', 'S901', 160);
+  u('Ustranger', '路人甲', '未綁定', '', 3);
+  u('Ublocked', 'test123', '未綁定', '', 12, '已停用', '由 示範老師 停用');
+  var f = { lat: 25.0961, lng: 121.5199 }, seq = 0;
+  function rnd(i, d) { var x = Math.sin((i + 1) * 9301 + +d.slice(5, 7) * 49297 + +d.slice(8) * 233) * 10000; return x - Math.floor(x); }
+  function add(sid, name, d, type, t, temp) { db.insert('attendance', { id: 'P' + (++seq), studentId: sid, name: name, date: d, type: type, time: t, lat: '', lng: '', accuracy: 15, distance: 80, source: 'LINE', note: '', createdAt: d + ' ' + t + ':00', temp: temp || '', voided: '' }); }
+  var work = dateRange(start, addDays(today, -1)).filter(function (d) { var w = weekdayOf(d); return w > 0 && w < 6; });
+  var leaveDays = { S003: work.slice(-12, -9), S001: work.slice(-7, -6) };
+  work.forEach(function (d) {
+    names.forEach(function (n, i) {
+      if (i === 6 || (leaveDays[n[0]] || []).indexOf(d) >= 0) return;
+      var r = rnd(i, d), r2 = rnd(i + 7, d);
+      if (r2 < 0.02) return;
+      var inT = r < n[5] ? fromMin(481 + Math.floor(r2 * 22)) : fromMin(452 + Math.floor(r2 * 26));
+      add(n[0], n[1], d, 'IN', inT);
+      if (r2 > 0.96) return;
+      add(n[0], n[1], d, 'OUT', fromMin(1020 + Math.floor(r * 35)));
+    });
+  });
+  var wd = weekdayOf(today);
+  if (wd !== 0 && wd !== 6) names.slice(1, 4).forEach(function (n, i) { add(n[0], n[1], today, 'IN', fromMin(462 + i * 6 + (i === 2 ? 20 : 0))); });
+  function leave(id, sid, name, d, period, st, en, type, reason, status, created, extra) {
+    db.insert('leaves', Object.assign({ id: id, studentId: sid, name: name, date: d, period: period, startTime: st, endTime: en, leaveType: type, reason: reason, status: status, reviewer: status === '核准' ? '示範老師' : '', reviewNote: '', reviewedAt: status === '核准' ? created : '', createdAt: created, proofIds: '', proofNames: '', phoned: '' }, extra || {}));
+  }
+  (leaveDays.S003 || []).forEach(function (d, k) { leave('LS3' + k, 'S003', '黃詩涵', d, '全天', '08:00', '17:00', '病假', '腸胃炎住院', '核准', addDays(d, k ? -k : 0) + ' 07:20:00', { phoned: 'Y' }); });
+  (leaveDays.S001 || []).forEach(function (d) { leave('LS1', 'S001', '陳怡君', d, '全天', '08:00', '17:00', '事假', '家中有事', '核准', addDays(d, -3) + ' 20:00:00'); });
+  leave('L1', 'S005', '吳佩珊', addDays(today, 2), '全天', '08:00', '17:00', '病假', '牙科手術', '待審核', today + ' 07:40:00');
+  leave('L2', 'S002', '林冠宇', today, '下午', '13:00', '17:00', '事假', '家人急診', '待審核', today + ' 08:52:00', { phoned: 'Y' });
+  leave('L3', 'S006', '劉承恩', addDays(today, 6), '上午', '08:00', '12:00', '公假', '學校實習座談', '待審核', today + ' 07:55:00');
+  if (work.length > 3) {
+    var md = work[work.length - 3];
+    db.insert('reports', { id: 'R1', studentId: 'S005', name: '吳佩珊', date: md, kind: '忘記簽退', inTime: '', outTime: '17:10', reason: '交班完急著趕車忘記簽退', status: '待處理', decidedIn: '', decidedOut: '', decidedBy: '', note: '', decidedAt: '', createdAt: addDays(md, 1) + ' 08:05:00' });
+    db.data.attendance = db.data.attendance.filter(function (a) { return !(a.studentId === 'S005' && a.date === md && a.type === 'OUT'); });
+  }
+  seedResources(db, today);
+  return db.data;
+}
+/* 展示用：行事曆與專業知識（圖片用畫布即時產生；PDF 為最簡單的英文示範檔） */
+function demoSchedulePng(title, rows) {
+  try {
+    var c = document.createElement('canvas'); c.width = 1600; c.height = 160 + rows.length * 74; var g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#164e47'; g.fillRect(0, 0, c.width, 110);
+    g.fillStyle = '#fff'; g.font = 'bold 46px "Noto Sans TC", "PingFang TC", sans-serif'; g.fillText(title, 50, 72);
+    rows.forEach(function (r, i) {
+      var y = 110 + i * 74; g.fillStyle = i === 0 ? '#e3f2ef' : (i % 2 ? '#fff' : '#f7f9f8'); g.fillRect(0, y, c.width, 74);
+      g.fillStyle = '#1d2b28'; g.font = (i === 0 ? 'bold ' : '') + '32px "Noto Sans TC", "PingFang TC", sans-serif';
+      [50, 330, 640].forEach(function (x, k) { g.fillText(r[k] || '', x, y + 48); });
+      g.strokeStyle = '#e2e8e6'; g.beginPath(); g.moveTo(0, y + 74); g.lineTo(c.width, y + 74); g.stroke();
+    });
+    g.fillStyle = '#6b7a76'; g.font = '26px sans-serif'; g.fillText('示範資料', 50, c.height - 16);
+    return c.toDataURL('image/png').split(',')[1];
+  } catch (e) { return ''; }
+}
+function demoPdf(lines) {
+  var content = 'BT /F1 20 Tf 60 770 Td 30 TL ' + lines.map(function (l) { return '(' + l.replace(/[()\\]/g, '\\$&') + ') Tj T*'; }).join(' ') + ' ET';
+  var objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  var out = '%PDF-1.4\n', offs = [];
+  objs.forEach(function (o, i) { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  var x = out.length;
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(function (o) { return ('0000000000' + o).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF';
+  return btoa(out);
+}
+function seedResources(db, today) {
+  var files = demoFiles(), n = 0;
+  function file(name, mime, data) { if (!data) return {}; var id = 'DF' + (++n); files[id] = { name: name, mimeType: mime, data: data }; return { fileId: id, fileName: name, mimeType: mime }; }
+  function add(o) { db.insert('resources', Object.assign({ id: 'D' + (++n), cohort: '115-1', domain: '', topic: '', content: '', fileId: '', fileName: '', mimeType: '', link: '', sort: '', published: 'Y', updatedBy: '示範老師', updatedAt: today + ' 08:00:00' }, o)); }
+  add(Object.assign({ section: '前兩週教學活動', title: '115-1 前兩週教學活動', sort: '1',
+    content: '第 1 週\n・週一 8:00 報到、環境與安全介紹、資訊系統帳號\n・週二～週三 跟診觀察、病歷書寫說明\n・週四 評估工具實作（一）\n・週五 第一週回饋與討論\n\n第 2 週\n・開始分配個案、擬定評估計畫\n・評估工具實作（二）\n・個案討論會（週四下午）\n・第二週回饋與學習目標確認' },
+    file('前兩週教學活動.png', 'image/png', demoSchedulePng('115-1 前兩週教學活動', [['日期', '時間', '活動'], ['第1週 一', '08:00-08:40', '晨會・報到・環境介紹'], ['第1週 三', '13:30-15:00', '病歷書寫說明'], ['第1週 四', '13:30-16:00', '評估工具實作（一）'], ['第2週 二', '13:30-16:00', '評估工具實作（二）'], ['第2週 四', '14:00-15:30', '個案討論會']]))));
+  add(Object.assign({ section: '教學日程表', title: '115-1 生理組教學日程表', domain: '生理', sort: '1' },
+    file('115-1生理組日程表.png', 'image/png', demoSchedulePng('115-1 生理組 教學日程表', [['週次', '主題', '教學活動'], ['第3週', '中風復健', '上肢功能訓練示範'], ['第4週', '骨科術後', '副木製作'], ['第5週', 'ADL 訓練', '輔具評估與選配'], ['第6週', '期中', '期中評量與回饋'], ['第7-8週', '個案報告', '個案報告準備與發表']]))));
+  add(Object.assign({ section: '教學日程表', title: '115-1 小兒組教學日程表', domain: '小兒', sort: '1' },
+    file('115-1小兒組日程表.png', 'image/png', demoSchedulePng('115-1 小兒組 教學日程表', [['週次', '主題', '教學活動'], ['第3週', '發展評估', '標準化發展測驗實作'], ['第4週', '感覺處理', '感覺統合活動設計'], ['第5週', '精細動作', '書寫前備技巧'], ['第6週', '期中', '期中評量與回饋'], ['第7-8週', '家長衛教', '衛教單張製作與演練']]))));
+  add(Object.assign({ section: '教學日程表', title: '（示範）PDF 檔案檢視', sort: '9', content: '這是用來示範 PDF 檢視的英文檔案。正式使用時，請上傳教師提供的日程表 PDF。' },
+    file('sample-schedule.pdf', 'application/pdf', demoPdf(['Sample teaching schedule (demo PDF)', '', 'Week 3  Stroke rehabilitation', 'Week 4  Orthopedic splinting', 'Week 5  ADL training', 'Week 6  Mid-term feedback', 'Week 7-8  Case presentation']))));
+  var note = '\n\n（示範內容，請臨床教師上傳正式教材取代）';
+  add({ section: '專業知識', cohort: '', domain: '生理', topic: '評估工具', title: '上肢功能評估重點', content: '・評估前：確認病史、禁忌症與疼痛情形\n・觀察：姿勢、關節活動度、肌力、協調與耐力\n・記錄：使用標準化工具時，依手冊步驟施測並記錄原始分數' + note });
+  add({ section: '專業知識', cohort: '', domain: '生理', topic: '臨床技巧', title: '轉位與擺位注意事項', content: '・先評估個案能力與環境安全，再決定協助方式\n・保持良好身體力學，必要時尋求協助\n・擺位後確認皮膚受壓點與管路位置' + note });
+  add({ section: '專業知識', cohort: '', domain: '小兒', topic: '發展', title: '兒童發展評估觀察重點', content: '・粗動作、精細動作、語言、認知、社會情緒等面向\n・觀察遊戲中的自發表現，並與家長訪談互相印證\n・依標準化測驗手冊判讀，不以單一項目下結論' + note });
+  add({ section: '專業知識', cohort: '', domain: '小兒', topic: '家長衛教', title: '家長衛教溝通技巧', content: '・用家長聽得懂的語言說明目標與居家活動\n・示範後請家長回覆示範，確認理解\n・提供書面重點，方便回家複習' + note });
+}
+</script>
+<script>
+var ME = null, TAB = 'punch', clockTimer = null, LEAVE_PRESET = null;
+
+async function boot() {
+  $('#app').innerHTML = loadingHtml('正在登入 LINE…');
+  try { await initAuth('student'); TAB = initialTab(['punch', 'leave', 'calendar', 'knowledge', 'records', 'rules']) || TAB; await reloadMe(); render(); }
+  catch (e) { $('#app').innerHTML = '<div class="wrap"><div class="card"><h2>無法開啟</h2><p class="muted">' + esc(e.message) + '</p><button class="btn" onclick="location.reload()">重新整理</button></div></div>'; }
+}
+async function reloadMe() { ME = await api('me'); App.config = ME.config; if (ME.admin && !ME.student) await loadTeacherView(); }
+/* ---------- 教師進入學生專區（唯讀檢視） ---------- */
+var TM = { list: null, sid: '' };
+async function loadTeacherView() {
+  ME.teacherView = true;
+  if (!TM.list) TM.list = (await api('listStudents', { cohort: 'current' })).filter(function (s) { return s.active === 'Y'; });
+  if (!TM.sid && TM.list.length) TM.sid = TM.list[0].id;
+  if (!TM.sid) return;
+  var v = await api('studentView', { studentId: TM.sid });
+  ME.student = v.student; ME.ledger = v.ledger; ME.todayPunches = v.todayPunches;
+}
+/** 讀取學生資料：教師檢視時自動帶入要看的學生 */
+function sapi(action, params) { params = params || {}; if (ME.teacherView && ME.student) params.asStudent = ME.student.id; return api(action, params); }
+function teacherBar() {
+  return '<div class="tbar">👩‍🏫 <b>教師檢視模式</b>（唯讀）<select id="tmSel">' + (TM.list || []).map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === TM.sid ? ' selected' : '') + '>' + esc(s.cohort + ' ' + s.domain + '・' + s.name) + '</option>'; }).join('') + '</select><a id="toT">前往教師專區 ›</a></div>';
+}
+
+function shell(inner) {
+  var name = ME.student ? ME.student.name + '・' + (ME.student.year || '') + '-' + (ME.student.batch || '') + ' ' + (ME.student.domain || '') : (ME.lineName || '');
+  return demoBar(DEMO ? '<br>模擬：<select id="simWho"><option value="Udemo-student">已登入的學生</option><option value="Udemo-teacher">教師（進入學生專區）</option><option value="Udemo-new">新的 LINE 帳號（首次登入）</option><option value="Uold1">往梯學生</option></select> <select id="simLoc"><option value="in">在院區內</option><option value="out">在院區外</option><option value="real">使用真實定位</option></select>' : '') +
+    (ME.teacherView ? teacherBar() : '') +
+    '<header class="top"><div class="inner"><h1>學生專區' + (ME.teacherView ? '（教師檢視）' : '') + '<small>' + esc(ME.config.siteName) + '・' + esc(ME.config.programName) + '</small></h1><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">' + esc(name) + '</span></div></header>' +
+    '<div class="wrap" id="main">' + inner + '</div>' +
+    (ME.student ? '<nav class="tabs">' + [['punch', '⏱', '打卡'], ['leave', '📝', '請假'], ['calendar', '🗓', '行事曆'], ['knowledge', '📚', '專業知識'], ['records', '📊', '紀錄']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '"><span class="ico">' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</nav>' : '');
+}
+function render() {
+  clearInterval(clockTimer);
+  document.body.classList.toggle('ro', !!ME.teacherView);
+  if (ME.teacherView && !ME.student) { $('#app').innerHTML = shell('<div class="card empty">目前沒有當梯學生。請先到教師專區的學生名單新增。</div>'); wireCommon(); return; }
+  if (!ME.student) { $('#app').innerHTML = shell(bindView()); wireBind(); wireCommon(); return; }
+  $('#app').innerHTML = shell(''); wireCommon();
+  ({ punch: renderPunch, leave: renderLeave, calendar: renderCalendar, knowledge: renderKnowledge, records: renderRecords, rules: renderRecords })[TAB]();
+}
+function go(tab) { TAB = tab; render(); window.scrollTo(0, 0); }
+function wireCommon() {
+  $$('.tabs button').forEach(function (b) { b.onclick = function () { go(b.dataset.tab); }; });
+  var sw = $('#simWho'); if (sw) { sw.value = App.ctx.userId.indexOf('Udemo-new') === 0 ? 'Udemo-new' : App.ctx.userId; sw.onchange = async function () { TM = { list: null, sid: '' }; App.ctx = { userId: sw.value === 'Udemo-new' ? 'Udemo-new' + Date.now() : sw.value, lineName: sw.value === 'Udemo-new' ? '新同學' : sw.value === 'Udemo-teacher' ? '示範老師' : '' }; await reloadMe(); TAB = 'punch'; render(); }; }
+  if ($('#tmSel')) $('#tmSel').onchange = async function () { TM.sid = this.value; await loadTeacherView(); render(); };
+  if ($('#toT')) $('#toT').onclick = function () { goZone('teacher'); };
+  var sl = $('#simLoc'); if (sl) { sl.value = App.simLoc; sl.onchange = function () { App.simLoc = sl.value; }; }
+}
+
+/* ---------- 綁定 ---------- */
+function bindView() {
+  var c = ME.config;
+  if (ME.blocked) return '<div class="card"><h2>⛔ 目前無法使用</h2><p>' + esc(ME.blocked) + '</p></div>';
+  var years = {}, batches = {};
+  c.cohorts.forEach(function (k) { var p = k.split('-'); years[p[0]] = 1; batches[p[1]] = 1; });
+  var yv = Object.keys(years).length === 1 ? Object.keys(years)[0] : '';
+  return '<div class="card"><h2>👋 首次登入：實習生身分確認</h2><p class="muted small">本系統僅開放<b>當梯實習生</b>使用。請依實習名單填寫以下資料，核對無誤後，這個 LINE 帳號就是你的打卡身分。</p>' +
+    '<div class="grid2"><div><label class="f">實習學年度</label><input class="in" id="bY" inputmode="numeric" placeholder="例如 ' + esc(yv || '115') + '"></div>' +
+    '<div><label class="f">梯次</label><input class="in" id="bB" inputmode="numeric" placeholder="例如 1"></div></div>' +
+    '<label class="f">領域</label><div class="seg" id="bD">' + c.domains.map(function (d) { return '<button data-v="' + esc(d) + '">' + esc(d) + '</button>'; }).join('') + '</div>' +
+    '<div class="grid2"><div><label class="f">學號</label><input class="in" id="bId" autocomplete="off"></div><div><label class="f">姓名</label><input class="in" id="bN" autocomplete="off"></div></div>' +
+    (c.requireBindCode ? '<label class="f">綁定碼（由臨床教師提供）</label><input class="in" id="bCode" autocomplete="off" placeholder="6 碼英數" style="text-transform:uppercase">' : '') +
+    '<button class="btn block" id="bGo" style="margin-top:16px">確認並登入</button>' +
+    '<p class="small muted" style="margin:10px 0 0">資料不符或非當梯實習生將無法使用。如有問題請洽臨床教師。</p>' + (DEMO ? demoBindHint() : '') + '</div>';
+}
+var BIND_DOMAIN = '';
+function demoBindHint() {
+  var st = demoDb().data.students.filter(function (x) { return x.id === 'S007'; })[0];
+  return st && !st.lineUserId ? '<p class="hint" style="margin-top:10px">展示用名單資料：學年度 ' + st.year + '、梯次 ' + st.batch + '、領域 ' + st.domain + '、學號 ' + st.id + '、姓名 ' + st.name + '、綁定碼 ' + st.bindCode + '</p>' : '';
+}
+function wireBind() {
+  if (!$('#bGo')) return;
+  $$('#bD button').forEach(function (b) { b.onclick = function () { BIND_DOMAIN = b.dataset.v; $$('#bD button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  $('#bGo').onclick = function () {
+    busy($('#bGo'), async function () {
+      if (!BIND_DOMAIN) throw new Error('請選擇領域');
+      var r = await api('bindStudent', { year: $('#bY').value, batch: $('#bB').value, domain: BIND_DOMAIN, studentId: $('#bId').value, name: $('#bN').value, bindCode: $('#bCode') ? $('#bCode').value : '' });
+      toast('歡迎 ' + r.name + '，登入成功', 'ok'); await reloadMe(); render();
+    }).catch(function () { });
+  };
+}
+
+/* ---------- 打卡 ---------- */
+function renderPunch() {
+  var p = ME.todayPunches || [], c = ME.config;
+  var ins = p.filter(function (x) { return x.type === 'IN'; }), outs = p.filter(function (x) { return x.type === 'OUT'; });
+  var inT = ins.length ? ins.map(function (x) { return x.time; }).sort()[0] : '', outT = outs.length ? outs.map(function (x) { return x.time; }).sort().pop() : '';
+  $('#main').innerHTML = alertsHtml(ME.ledger) +
+    '<div class="card"><div class="clock"><div class="t" id="clk">--:--:--</div><div class="d" id="clkd"></div></div>' +
+    '<div class="today"><div><span>簽到</span><b>' + (inT || '—') + '</b></div><div><span>簽退</span><b>' + (outT || '—') + '</b></div></div>' +
+    '<p class="muted small" style="margin:10px 0 0;text-align:center">' + esc(c.workStart) + ' 報到・' + esc(c.meeting) + ' 晨會・' + esc(c.workEnd) + ' 離院<br>遲到每 ' + c.lateUnitMin + ' 分鐘（含未滿）需補實習 ' + c.lateUnitHours + ' 小時</p></div>' +
+    '<div class="card"><div class="loc wr" id="loc"><span class="dot"></span><span class="grow" id="locTxt">📍 按下簽到或簽退時，才會取得一次手機位置，只用來確認是否在院區內' + (ME.config.storeCoords ? '' : '，系統只記錄與院區的距離，不保存你的座標') + '。</span></div>' +
+    '<p class="roonly hint" style="margin-top:12px">教師檢視模式只能查看，不能代學生打卡、請假或報備。需要補登或處理，請到教師專區的學生明細。</p>' +
+    '<div class="punchrow wr"><button class="punch in" id="pIn"' + (inT ? ' disabled' : '') + '>簽到<small>' + (inT ? '已於 ' + inT + ' 簽到' : '報到') + '</small></button>' +
+    '<button class="punch out" id="pOut">簽退<small>' + (outT ? '上次 ' + outT + '（可再簽退）' : '離院') + '</small></button></div>' +
+    '<p class="muted small" style="margin:12px 0 0">必須在院區範圍內才能打卡。第一次使用時，LINE 會詢問是否允許使用位置，請選「允許」。</p></div>' +
+    '<div class="card"><div class="row"><h2 class="grow" style="margin:0">忘記打卡／誤打卡</h2><button class="btn sm ghost wr" id="rpNew">向老師報備</button></div><p class="small muted" style="margin:6px 0 0">由臨床教師認定到院時間；無法認定時由臨床教師裁決。</p><div id="rpList" class="list"></div></div>';
+  tickClock(); clockTimer = setInterval(tickClock, 1000);
+  $('#pIn').onclick = function () { doPunch('IN', this); };
+  $('#pOut').onclick = function () { doPunch('OUT', this); };
+  $('#rpNew').onclick = reportForm;
+  loadReports();
+}
+function tickClock() {
+  var el = $('#clk'); if (!el) return; var d = new Date();
+  el.textContent = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(d);
+  $('#clkd').textContent = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(d);
+}
+function setLoc(cls, html) { var b = $('#loc'); if (!b) return; b.className = 'loc ' + (cls || ''); $('#locTxt').innerHTML = html; }
+async function doPunch(type, btn) {
+  await busy(btn, async function () {
+    var label = type === 'IN' ? '簽到' : '簽退';
+    setLoc('', '📍 正在取得位置…');
+    var pos;
+    try { pos = await getPosition(); } catch (e) { setLoc('out', esc(e.message)); throw e; }
+    var f = nearestFence(ME.config, pos);
+    if (pos.accuracy > ME.config.maxAccuracy) { setLoc('out', '定位誤差過大（約 ' + Math.round(pos.accuracy) + ' 公尺），請開啟 GPS 或移到窗邊後再按一次'); throw new Error('定位誤差過大，請再試一次'); }
+    if (!f || !f.inside) { setLoc('out', '<b>不在院區範圍內</b>（距院區約 ' + fmtDist(f ? f.d : 0) + '），無法' + label); throw new Error('不在院區範圍內，無法' + label); }
+    var params = { type: type, lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy };
+    pos = null;
+    var r = await api('punch', params);
+    if (r && r.needConfirm) {
+      if (!(await confirmBox(r.needConfirm, '仍要簽退'))) { setLoc('', '已取消，未記錄打卡'); return; }
+      params.confirmNoIn = true; r = await api('punch', params);
+    }
+    params = null;
+    await reloadMe(); render();
+    setLoc('in', '<b>' + label + '成功 ' + r.time + '</b>（在院區內，距中心約 ' + fmtDist(r.distance) + '）');
+    if (type === 'IN' && r.lateMin) {
+      modal('已簽到・遲到 ' + r.lateMin + ' 分鐘', '<p>今日 ' + r.time + ' 到院，依規定需補實習 <b>' + r.lateHours + ' 小時</b>（實習結束後補）。</p><p>累計遲到 <b>' + r.lateCount + '</b> 次' + (r.deduct ? '，實習態度分數已扣 <b>' + r.deduct + '</b> 分' : '') + '。</p>' + alertsHtml({ alerts: r.alerts }) + '<p class="small muted">若遲到有特殊原因（例如院內設備故障），請向臨床教師說明，由老師判斷是否免計。</p><button class="btn block" id="okb">我知道了</button>', function (b, close) { $('#okb', b).onclick = close; });
+    } else toast(label + '成功 ' + r.time, 'ok');
+  }).catch(function () { });
+}
+function reportForm() {
+  var c = ME.config;
+  modal('忘記打卡／誤打卡報備', '<label class="f">日期</label><input type="date" class="in" id="rD" value="' + ME.now.date + '" max="' + ME.now.date + '">' +
+    '<label class="f">類別</label><select class="in" id="rK">' + c.reportKinds.map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select>' +
+    '<div class="grid2"><div id="rIw"><label class="f">實際到院時間</label><input type="time" class="in" id="rI"></div><div id="rOw"><label class="f">實際離院時間</label><input type="time" class="in" id="rO"></div></div>' +
+    '<label class="f">說明（可寫可佐證的人或事，例如交班對象）</label><textarea class="in" id="rR"></textarea><button class="btn block" id="rGo" style="margin-top:14px">送出報備</button>', function (b, close) {
+      function sync() { var k = $('#rK', b).value; $('#rIw', b).style.opacity = /簽退$/.test(k) ? .35 : 1; $('#rOw', b).style.opacity = k === '忘記簽到' ? .35 : 1; }
+      $('#rK', b).onchange = sync; sync();
+      $('#rGo', b).onclick = function () { busy($('#rGo', b), async function () { await api('submitPunchReport', { date: $('#rD', b).value, kind: $('#rK', b).value, inTime: $('#rI', b).value, outTime: $('#rO', b).value, reason: $('#rR', b).value }); toast('已送出，等待臨床教師認定', 'ok'); close(); loadReports(); }).catch(function () { }); };
+    });
+}
+async function loadReports() {
+  try {
+    var list = await sapi('myPunchReports'); if (!$('#rpList')) return;
+    $('#rpList').innerHTML = list.slice(0, 5).map(function (r) {
+      return '<div class="item"><div class="grow small"><b>' + fmtDay(r.date) + '</b> ' + esc(r.kind) + (r.inTime ? '・到 ' + r.inTime : '') + (r.outTime ? '・離 ' + r.outTime : '') +
+        (r.status !== '待處理' ? '<br><span class="muted">' + (r.decidedIn ? '認定到院 ' + r.decidedIn + ' ' : '') + (r.decidedOut ? '認定離院 ' + r.decidedOut + ' ' : '') + esc(r.note) + '</span>' : '') + '</div>' + statusPill(r.status) + '</div>';
+    }).join('');
+  } catch (e) { }
+}
+
+/* ---------- 請假 ---------- */
+async function renderLeave() {
+  var c = ME.config, today = ME.now.date, L = ME.ledger, pre = LEAVE_PRESET || {}; LEAVE_PRESET = null;
+  $('#main').innerHTML = '<div class="card wr"><h2>📝 請假申請</h2>' +
+    '<p class="small muted" style="margin-top:-4px">目前請假累計 <b>' + L.leaveHours + '</b> 小時。超過 ' + c.leaveFree + ' 小時（兩天）的部分，需在實習結束後以 1:' + c.leaveRatio + ' 補實習。</p>' +
+    '<label class="f">日期</label><input type="date" class="in" id="lDate" value="' + (pre.date || today) + '">' +
+    '<label class="f">時段</label><div class="seg" id="lPer">' + ['全天', '上午', '下午', '時段'].map(function (p, i) { return '<button data-v="' + p + '" class="' + (i ? '' : 'on') + '">' + (p === '時段' ? '自訂時段' : p) + '</button>'; }).join('') + '</div>' +
+    '<div class="grid2" id="lTimes" style="display:none"><div><label class="f">開始</label><input type="time" class="in" id="lSt" value="' + esc(c.workStart) + '"></div><div><label class="f">結束</label><input type="time" class="in" id="lEn" value="' + esc(c.workEnd) + '"></div></div>' +
+    '<label class="f">假別</label><select class="in" id="lType">' + c.leaveTypes.map(function (t) { return '<option' + (t === pre.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+    '<label class="f">事由</label><textarea class="in" id="lReason" placeholder="請簡述原因">' + esc(pre.reason || '') + '</textarea>' +
+    '<label class="f">請假證明（照片或 PDF，最多 3 份，可稍後補上傳）</label><input type="file" class="in" id="lFile" accept="image/*,application/pdf" multiple>' +
+    '<div id="lNotes"></div><label class="check" id="lPhW" style="display:none"><input type="checkbox" id="lPh"><span>我已於 ' + esc(c.urgentDeadline) + ' 前由本人<b>打電話告知臨床導師</b>，並已妥善交班臨床病患。（線上申請不能取代電話告知）</span></label>' +
+    '<p class="small" style="margin:10px 0 0" id="lHrs"></p><button class="btn block" id="lGo" style="margin-top:12px">送出申請</button></div>' +
+    '<div class="card"><h2>我的請假紀錄</h2><div id="lList" class="list">' + loadingHtml() + '</div></div>';
+  var per = '全天';
+  function refresh() {
+    var d = $('#lDate').value, type = $('#lType').value, notes = [];
+    var urgent = d && d <= today;
+    $('#lPhW').style.display = urgent ? '' : 'none';
+    if (urgent) notes.push('<div class="alert warn">當日臨時請假：請於 ' + esc(c.urgentDeadline) + ' 前由本人致電臨床導師並交班，再送出此申請。</div>');
+    if (type === '事假' && urgent) notes.push('<div class="alert warn">事假應事先告知臨床指導老師。</div>');
+    if (c.proofTypes.indexOf(type) >= 0) notes.push('<div class="alert info">' + esc(type) + '需事後補醫生證明。手邊沒有可以先送出，之後在下方紀錄按「補上傳證明」。</div>');
+    $('#lNotes').innerHTML = notes.join('');
+    var h = leaveHoursOf({ DAY_HOURS: c.dayHours, LUNCH: c.lunch }, { period: per, startTime: per === '時段' ? $('#lSt').value : per === '下午' ? '13:00' : c.workStart, endTime: per === '時段' ? $('#lEn').value : per === '上午' ? '12:00' : c.workEnd });
+    var counted = c.leaveExempt.indexOf(type) < 0, after = counted ? Math.round((L.leaveHours + h) * 10) / 10 : L.leaveHours, mk = Math.max(0, after - c.leaveFree) * c.leaveRatio;
+    $('#lHrs').innerHTML = '本次 <b>' + h + '</b> 小時' + (counted ? '；核准後請假累計 <b>' + after + '</b> 小時' + (mk ? '，請假需補實習 <b>' + Math.round(mk * 10) / 10 + '</b> 小時' : '（仍在免補範圍內）') : '（' + esc(type) + '不計入請假總時數）');
+  }
+  $$('#lPer button').forEach(function (b) { b.onclick = function () { per = b.dataset.v; $$('#lPer button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#lTimes').style.display = per === '時段' ? '' : 'none'; refresh(); }; });
+  ['#lDate', '#lType', '#lSt', '#lEn'].forEach(function (s) { $(s).onchange = refresh; }); $('#lReason').oninput = refresh; refresh();
+  $('#lGo').onclick = function () {
+    busy($('#lGo'), async function () {
+      var files = Array.prototype.slice.call($('#lFile').files || []);
+      if (files.length > 3) throw new Error('最多附 3 份證明');
+      var rec = await api('submitLeave', { date: $('#lDate').value, period: per, startTime: $('#lSt').value, endTime: $('#lEn').value, leaveType: $('#lType').value, reason: $('#lReason').value, phoned: $('#lPh').checked });
+      var msg = '已送出，等待老師審核';
+      try { await uploadProofs(rec.id, files); if (files.length) msg = '已送出（含 ' + files.length + ' 份證明），等待老師審核'; } catch (e) { msg = '請假已送出，但證明上傳失敗：' + e.message; }
+      toast(msg, /失敗/.test(msg) ? 'bad' : 'ok'); $('#lReason').value = ''; $('#lFile').value = ''; $('#lPh').checked = false; loadLeaves();
+    }).catch(function () { });
+  };
+  loadLeaves();
+}
+async function loadLeaves() {
+  try {
+    var list = await sapi('myLeaves');
+    $('#lList').innerHTML = list.length ? list.map(function (l) {
+      return '<div class="item"><div class="grow"><b>' + fmtDay(l.date) + '</b> <span class="muted small">' + esc(l.period) + ' ' + esc(l.startTime) + '–' + esc(l.endTime) + '・' + l.hours + 'h</span><br><span class="small">' + esc(l.leaveType) + '・' + esc(l.reason) + '</span>' +
+        (l.reviewNote ? '<br><span class="small muted">老師意見：' + esc(l.reviewNote) + '</span>' : '') +
+        '<div class="row" style="margin-top:6px;gap:6px">' + proofButtons(l) +
+        (l.proofCount && l.status === '待審核' ? '<button class="btn sm ghost wr" data-delp="' + l.id + '">刪除證明</button>' : '') +
+        (l.status !== '已取消' && l.status !== '駁回' && l.proofCount < 3 ? '<button class="btn sm wr ' + (l.needProof ? 'warn' : 'ghost') + '" data-up="' + l.id + '">' + (l.proofCount ? '＋ 再上傳' : '補上傳證明') + '</button>' : '') +
+        '</div></div><div style="text-align:right">' + statusPill(l.status) + (l.status === '待審核' ? '<br><button class="btn sm ghost wr" style="margin-top:6px" data-cancel="' + l.id + '">取消</button>' : '') + '</div></div>';
+    }).join('') : '<div class="empty">尚無請假紀錄</div>';
+    wireProofButtons($('#lList'));
+    $$('[data-up]').forEach(function (b) { b.onclick = function () {
+      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf'; inp.multiple = true;
+      inp.onchange = function () { var fs = Array.prototype.slice.call(inp.files || []); if (!fs.length) return; busy(b, async function () { await uploadProofs(b.dataset.up, fs); toast('證明已上傳', 'ok'); loadLeaves(); }).catch(function () { loadLeaves(); }); };
+      inp.click();
+    }; });
+    $$('[data-delp]').forEach(function (b) { b.onclick = async function () {
+      var l = list.filter(function (x) { return x.id === b.dataset.delp; })[0], names = l.proofNames.split('|');
+      var idx = names.length > 1 ? await new Promise(function (res) { modal('要刪除哪一份？', names.map(function (n, i) { return '<button class="btn block ghost" style="margin:6px 0" data-k="' + i + '">' + esc(n) + '</button>'; }).join(''), function (bd, close) { $$('[data-k]', bd).forEach(function (x) { x.onclick = function () { close(); res(+x.dataset.k); }; }); }); }) : 0;
+      if (!(await confirmBox('確定刪除「' + names[idx] + '」？', '刪除'))) return;
+      busy(b, async function () { await api('deleteLeaveProof', { id: l.id, index: idx }); toast('已刪除'); loadLeaves(); }).catch(function () { });
+    }; });
+    $$('[data-cancel]').forEach(function (b) { b.onclick = async function () { if (!(await confirmBox('確定取消這筆請假？', '取消請假'))) return; busy(b, async function () { await api('cancelLeave', { id: b.dataset.cancel }); toast('已取消'); loadLeaves(); }).catch(function () { }); }; });
+  } catch (e) { $('#lList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+
+/* ---------- 紀錄 ---------- */
+var REC_MONTH = null;
+async function renderRecords() {
+  REC_MONTH = REC_MONTH || ME.now.date.slice(0, 7);
+  await reloadMe().catch(function () { });
+  $('#main').innerHTML = '<div class="card"><h2>⏳ 補實習時數</h2>' + alertsHtml(ME.ledger) + ledgerHtml(ME.ledger, ME.config) + '<div id="rMk" class="list"></div></div>' +
+    '<div class="card"><div class="row"><h2 class="grow" style="margin:0">📅 出勤紀錄</h2><input type="month" class="in" id="rMon" style="width:auto" value="' + REC_MONTH + '"></div><div id="rBody">' + loadingHtml() + '</div></div>' + rulesHtml();
+  if (TAB === 'rules') { $('#rulesCard').open = true; setTimeout(function () { $('#rulesCard').scrollIntoView(); }, 50); }
+  $('#rMon').onchange = function () { REC_MONTH = this.value; renderRecords(); };
+  try {
+    var y = +REC_MONTH.slice(0, 4), m = +REC_MONTH.slice(5, 7);
+    var r = await sapi('myRecords', { from: REC_MONTH + '-01', to: ymd(new Date(Date.UTC(y, m, 0))) }), s = r.summary;
+    $('#rBody').innerHTML = '<div class="stats mini" style="margin:12px 0">' +
+      [['應到', s.expected], ['正常', s.ok], ['遲到', s.late], ['早退', s.early], ['缺卡', s.missing], ['缺席', s.absent], ['請假', s.leave], ['補實習', s.extra]].map(function (x) { return '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>' +
+      '<div class="list">' + (r.days.length ? r.days.slice().reverse().map(function (d) {
+        return '<div class="item"><div style="width:96px"><b>' + fmtDay(d.date) + '</b></div><div class="grow small">' + (d.inTime || '—') + ' → ' + (d.outTime || '—') + (d.hours ? '<span class="muted">（' + d.hours + 'h）</span>' : '') + '</div><div style="text-align:right">' + flagPills(d) + '</div></div>';
+      }).join('') : '<div class="empty">本月尚無紀錄</div>') + '</div>';
+    var mk = r.makeups || [];
+    $('#rMk').innerHTML = mk.length ? '<p class="small muted" style="margin:12px 0 0">老師登記的項目</p>' + mk.map(function (x) { return '<div class="item"><div class="grow small"><b>' + fmtDay(x.date) + '</b> ' + (x.kind === '免計遲到' ? '' : (x.hours > 0 && x.kind !== '已補登記' ? '+' : '') + esc(x.hours) + ' 小時') + '<br><span class="muted">' + esc(x.reason) + '</span></div>' + statusPill(x.kind) + '</div>'; }).join('') : '';
+  } catch (e) { $('#rBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+
+/* ---------- 行事曆：前兩週教學活動｜教學日程表 ---------- */
+var CAL_SEC = '前兩週教學活動';
+async function renderCalendar() {
+  var st = ME.student;
+  $('#main').innerHTML = '<div class="card"><h2>🗓 行事曆</h2><p class="small muted" style="margin:-4px 0 10px">' + esc(st.cohort || '') + ' ' + esc(st.domain || '') + '・由臨床教師每梯上傳</p><div class="seg" id="calSeg">' +
+    ['前兩週教學活動', '教學日程表'].map(function (x) { return '<button data-s="' + x + '" class="' + (CAL_SEC === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div></div><div id="calBody">' + loadingHtml() + '</div>';
+  $$('#calSeg button').forEach(function (b) { b.onclick = function () { CAL_SEC = b.dataset.s; renderCalendar(); }; });
+  try {
+    var list = await sapi('listResources', { section: CAL_SEC });
+    $('#calBody').innerHTML = list.length ? list.map(function (r) { return resourceCard(r); }).join('') : '<div class="card empty">' + (CAL_SEC === '教學日程表' ? '本梯的教學日程表尚未上傳' : '本梯的前兩週教學活動尚未公布') + '，請稍後再查看。</div>';
+    wireResourceCards($('#calBody'), list, sapi);
+  } catch (e) { $('#calBody').innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }
+}
+
+/* ---------- 專業知識：生理｜小兒 ---------- */
+var KN_DOMAIN = '', KN_Q = '';
+async function renderKnowledge() {
+  var c = ME.config; KN_DOMAIN = KN_DOMAIN || ME.student.domain || c.domains[0];
+  $('#main').innerHTML = '<div class="card"><h2>📚 專業知識</h2><div class="seg" id="knSeg">' + c.domains.map(function (d) { return '<button data-d="' + esc(d) + '" class="' + (KN_DOMAIN === d ? 'on' : '') + '">' + esc(d) + (d === ME.student.domain ? '（我的領域）' : '') + '</button>'; }).join('') + '</div>' +
+    '<input class="in" id="knQ" placeholder="搜尋標題、主題或內容" style="margin-top:10px" value="' + esc(KN_Q) + '"></div><div id="knBody">' + loadingHtml() + '</div>';
+  $$('#knSeg button').forEach(function (b) { b.onclick = function () { KN_DOMAIN = b.dataset.d; renderKnowledge(); }; });
+  try {
+    var all = await sapi('listResources', { section: '專業知識', domain: KN_DOMAIN });
+    function draw() {
+      var q = KN_Q.trim().toLowerCase();
+      var list = all.filter(function (r) { return !q || [r.title, r.topic, r.content].join(' ').toLowerCase().indexOf(q) >= 0; });
+      var groups = {}, order = [];
+      list.forEach(function (r) { var t = r.topic || '其他'; if (!groups[t]) { groups[t] = []; order.push(t); } groups[t].push(r); });
+      $('#knBody').innerHTML = list.length ? order.map(function (t) { return '<h3 style="font-size:14.5px;margin:18px 4px 4px;color:var(--pri)">' + esc(t) + '</h3>' + groups[t].map(function (r) { return resourceCard(r); }).join(''); }).join('')
+        : '<div class="card empty">' + (q ? '找不到符合的內容' : esc(KN_DOMAIN) + '領域尚無資料') + '</div>';
+      wireResourceCards($('#knBody'), list, sapi);
+    }
+    $('#knQ').oninput = function () { KN_Q = this.value; draw(); };
+    draw();
+  } catch (e) { $('#knBody').innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }
+}
+
+/* ---------- 規則（顯示在「紀錄」最下方） ---------- */
+function rulesHtml() {
+  var c = ME.config;
+  return '<details class="card" id="rulesCard"><summary>📋 實習出勤與請假規則</summary><div class="rules" style="margin-top:10px">' + esc(c.rules) + '</div><h2 style="margin-top:16px">系統怎麼算</h2><ul class="small" style="padding-left:18px;margin:0;line-height:1.9">' +
+    '<li>' + esc(c.workStart) + ' 之後簽到即算遲到，每 ' + c.lateUnitMin + ' 分鐘（含未滿）計補實習 ' + c.lateUnitHours + ' 小時。例：8:01–8:10 → 1 小時、8:11–8:20 → 2 小時。</li>' +
+    '<li>遲到第 ' + (c.lateWarn + 1) + ' 次起，每次扣實習態度分數 1 分；超過 ' + c.lateStop + ' 次中止實習。</li>' +
+    '<li>請假總時數超過 ' + c.leaveFree + ' 小時，超過部分 ×' + c.leaveRatio + ' 補實習（全天 = ' + c.dayHours + ' 小時，半天 = 4 小時，午休不計）。</li>' +
+    '<li>應補實習超過 ' + c.makeupMaxDays + ' 天（兩週）將不予補時並終止實習。</li>' +
+    '<li>實習結束後或假日回院補實習，照常打卡，時數會自動計入「已補」。</li>' +
+    '<li>位置只在按下簽到／簽退的當下取得一次，用來確認是否在院區內' + (c.storeCoords ? '' : '；系統只記錄與院區的距離，不保存座標') + '。開著頁面或在背景時都不會定位。</li></ul></details><p class="small muted" style="text-align:center">系統版本 v' + esc(c.version) + '</p>';
+}
+
+boot();
+</script>
+</body>
+</html>
