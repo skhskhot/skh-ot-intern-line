@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.6.0 -->
+<!-- v1.7.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>教師專區｜新光醫院職能治療實習</title>
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://api.line.me">
-<script src="config.js?v=1.6.0"></script>
+<script src="config.js?v=1.7.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>/* v1.3.0 白底明亮配色・手機優先
  * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
@@ -175,6 +175,11 @@ details.card summary{cursor:pointer;font-weight:700;min-height:28px}
   .modal .row>.btn{flex:1 1 auto}
 }
 
+/* 學習影片（v1.7.0） */
+.vbar{height:8px;background:#eef2f7;border-radius:4px;overflow:hidden}.vbar i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .4s}
+.vframe{position:relative;padding-top:56.25%;background:#111;border-radius:12px;overflow:hidden}.vframe>*,.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vsim{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(150deg,#34495e,#1d2b38);padding:10px}
+
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .filters input.in,.filters select.in{width:auto;padding:7px 10px}
 .daylist .item{align-items:flex-start}
@@ -204,7 +209,7 @@ tr.lv-stop td{background:#fff6f5} tr.lv-warn td{background:#fffaf0}
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.6.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.7.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -216,7 +221,8 @@ var SCHEMA = {
   reports: { sheet: '打卡報備', cols: [['id', '編號'], ['studentId', '學號'], ['name', '姓名'], ['date', '日期'], ['kind', '類別'], ['inTime', '申報到院'], ['outTime', '申報離院'], ['reason', '說明'], ['status', '狀態'], ['decidedIn', '認定到院'], ['decidedOut', '認定離院'], ['decidedBy', '處理人'], ['note', '處理說明'], ['decidedAt', '處理時間'], ['createdAt', '報備時間']] },
   users: { sheet: 'LINE使用者', cols: [['id', 'LINE使用者ID'], ['lineName', 'LINE名稱'], ['role', '身分'], ['studentId', '學號'], ['status', '狀態'], ['firstSeen', '首次使用'], ['lastSeen', '最近使用'], ['note', '備註']] },
   resources: { sheet: '行事曆與教材', cols: [['id', '編號'], ['section', '類別'], ['cohort', '梯次'], ['domain', '領域'], ['topic', '主題'], ['title', '標題'], ['content', '內容'], ['fileId', '檔案ID'], ['fileName', '檔名'], ['mimeType', '檔案類型'], ['link', '連結'], ['sort', '排序'], ['published', '發布'], ['updatedBy', '更新人'], ['updatedAt', '更新時間']] },
-  holidays: { sheet: '假日', cols: [['id', '日期'], ['name', '名稱']] }
+  holidays: { sheet: '假日', cols: [['id', '日期'], ['name', '名稱']] },
+  videoViews: { sheet: '影片觀看', cols: [['id', '編號'], ['videoId', '影片編號'], ['studentId', '學號'], ['name', '姓名'], ['title', '影片標題'], ['openedAt', '首次開啟'], ['lastAt', '最近觀看'], ['duration', '影片長度(秒)'], ['watched', '實際觀看(秒)'], ['percent', '觀看比例(%)'], ['completedAt', '看完時間'], ['segments', '已看片段']] }
 };
 
 var DEFAULT_RULES = '每週一至五請準時於 8:00 報到打卡，8:00～8:40 為開會時間，遲到 10 分鐘以一小時計（以此類推），並依照臨床教師指示，於實習結束後補時數；同時遲到超過 3 次後將扣實習態度分數，一次 1 分，遲到超過 8 次者將中止實習。若有忘記打卡或誤打卡之情事，則由生向臨床教師報備，並由臨床教師認定到院時間，若遇無法認定之情事，由臨床教師裁決處理。\n如需請事假，請事先告知臨床指導老師；若遇急事需臨時請假，請於 8:30 前由本人打電話告知臨床導師，並妥善交班臨床病患。若請病假，需事後補醫生證明給臨床指導老師，若發燒超過 37.5 度，必須請假休息。\n若請假總時數超過兩天（16 小時），需於實習結束後回來補時數，補實習之比例為 1:2，例如總請假天數為 3 天，則需補實習 (3-2)×2，共計 2 天。\n上述補實習天數超過兩週者，本實習站將不予以補時數，並終止實習。\n若遇特殊情事，則與學校老師討論後決定。';
@@ -255,6 +261,7 @@ var DEFAULT_SETTINGS = [
   ['RICHMENU_IMAGE_BASE', '', '圖文選單圖片所在網址（前端網頁的資料夾網址，例如 https://帳號.github.io/skh-ot-intern-line/）'],
   ['RICHMENU_ID', '', '首頁圖文選單 ID（執行 setupRichMenus 後自動填入）'],
   ['LINE_LOGIN_CHANNEL_ID', '', '【必填】LINE Login Channel ID（驗證登入身分用）'],
+  ['VIDEO_COMPLETE_PCT', '90', '學習影片實際播放達幾 % 算「已看完」（快轉跳過的部分不算）'],
   ['MESSAGING_ACCESS_TOKEN', '', '（選填）Messaging API Channel access token，用於推播通知'],
   ['ADMIN_BOOTSTRAP_CODE', '', '第一位主管理人綁定碼（setup 時自動產生，使用後失效）']
 ];
@@ -263,6 +270,7 @@ var LEAVE_STATUS = { PENDING: '待審核', APPROVED: '核准', REJECTED: '駁回
 var MAKEUP_KINDS = ['指定補時', '免計遲到', '時數調整', '已補登記'];
 var REPORT_KINDS = ['忘記簽到', '忘記簽退', '忘記簽到及簽退', '誤打卡'];
 var RESOURCE_SECTIONS = ['前兩週教學活動', '教學日程表', '專業知識'], CALENDAR_SECTIONS = ['前兩週教學活動', '教學日程表'];
+var VIDEO_SECTION = '學習影片';
 var RESOURCE_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], RESOURCE_MAX_MB = 10;
 var PROOF_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'], PROOF_MAX_MB = 5, PROOF_MAX_FILES = 3;
 
@@ -313,7 +321,7 @@ function publicConfig(S) {
     leaveFree: num(S.LEAVE_FREE_HOURS, 16), leaveRatio: num(S.LEAVE_MAKEUP_RATIO, 2), leaveExempt: csvList(S.LEAVE_EXEMPT_TYPES), makeupMaxDays: num(S.MAKEUP_MAX_DAYS, 10),
     urgentDeadline: S.URGENT_LEAVE_DEADLINE, storeCoords: S.STORE_COORDS === 'Y',
     leaveTypes: csvList(S.LEAVE_TYPES), proofTypes: csvList(S.PROOF_TYPES), rules: S.RULES_TEXT,
-    makeupKinds: MAKEUP_KINDS, reportKinds: REPORT_KINDS, resourceSections: RESOURCE_SECTIONS,
+    makeupKinds: MAKEUP_KINDS, reportKinds: REPORT_KINDS, resourceSections: RESOURCE_SECTIONS, videoCompletePct: videoPct(S),
     cohorts: csvList(S.CURRENT_COHORTS), domains: csvList(S.DOMAINS), requireBindCode: S.REQUIRE_BIND_CODE !== 'N'
   };
 }
@@ -465,7 +473,7 @@ function buildReport(db, env, S, students, from, to) {
 function resourceVisible(r, s) {
   if (r.published === 'N') return false;
   if (r.cohort && r.cohort !== cohortOf(s)) return false;
-  if (CALENDAR_SECTIONS.indexOf(r.section) >= 0 && r.domain && r.domain !== s.domain) return false;
+  if ((CALENDAR_SECTIONS.indexOf(r.section) >= 0 || r.section === VIDEO_SECTION) && r.domain && r.domain !== s.domain) return false;
   return true;
 }
 function resourcePublic(r) { var o = pick(r, ['id', 'section', 'cohort', 'domain', 'topic', 'title', 'content', 'fileName', 'mimeType', 'link', 'sort', 'published', 'updatedBy', 'updatedAt']); o.hasFile = !!r.fileId; return o; }
@@ -475,6 +483,35 @@ function studentPublic(s) {
   if (REQ.S) o.current = isCurrentStudent(REQ.S, s, REQ.today);
   return o;
 }
+/* ---------------- 學習影片（v1.7.0） ---------------- */
+/** 從 YouTube 網址取出 11 碼影片 ID；不是 YouTube 網址回傳空字串 */
+function youtubeId(url) {
+  var u = str(url), m = u.match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i);
+  return m ? m[1] : '';
+}
+function videoPct(S) { var v = num(S.VIDEO_COMPLETE_PCT, 90); return v > 0 && v <= 100 ? v : 90; }
+/** 片段字串「0-120;300-450」⇄ [[0,120],[300,450]]（單位：秒） */
+function parseSegs(v) { return str(v).split(';').map(function (x) { var p = x.split('-'); return [+p[0], +p[1]]; }).filter(function (x) { return isFinite(x[0]) && isFinite(x[1]) && x[1] > x[0]; }); }
+function mergeSegs(list) {
+  var a = list.slice().sort(function (x, y) { return x[0] - y[0]; }), out = [];
+  a.forEach(function (x) { var l = out[out.length - 1]; if (l && x[0] <= l[1] + 1) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
+  return out;
+}
+function segsLen(a) { return a.reduce(function (t, x) { return t + x[1] - x[0]; }, 0); }
+function stampSec(st) { var m = str(st).match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):?(\d{2})?/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) / 1000 : 0; }
+function videoView(db, videoId, studentId) { return db.all('videoViews').filter(function (v) { return v.videoId === videoId && v.studentId === studentId; })[0]; }
+function videoStatus(v) { return !v || !v.openedAt ? '未開啟' : v.completedAt ? '已看完' : '已開啟'; }
+function videoProgressPublic(v) {
+  if (!v) return { status: '未開啟', percent: 0, openedAt: '', completedAt: '', segments: [] };
+  return { status: videoStatus(v), percent: num(v.percent, 0), openedAt: v.openedAt, completedAt: v.completedAt, lastAt: v.lastAt, duration: num(v.duration, 0), watched: num(v.watched, 0), segments: parseSegs(v.segments) };
+}
+function videoPublic(r) { var o = resourcePublic(r); o.youtubeId = youtubeId(r.link); return o; }
+function studentVideo(db, ctx, p) {
+  var r = byId(db, 'resources', p.id); if (!r || r.section !== VIDEO_SECTION) fail('找不到此影片');
+  var s = requireStudent(db, ctx); if (!resourceVisible(r, s)) fail('沒有權限觀看此影片');
+  return { r: r, s: s };
+}
+
 /* ---------------- 梯次 ---------------- */
 var REQ = { S: null, today: '' };
 function cohortOf(s) { return str(s.year) && str(s.batch) ? str(s.year) + '-' + str(s.batch) : ''; }
@@ -556,6 +593,10 @@ var ACTIONS = {
       out.student = studentPublic(s);
       out.todayPunches = db.all('attendance').filter(function (x) { return x.studentId === s.id && x.date === out.now.date && x.voided !== 'Y'; }).map(function (x) { return pick(x, ['type', 'time', 'source']); });
       out.ledger = ledgerOf(db, env, S, s);
+      try { // 學習影片尚未看完的數量（顯示在分頁上）；尚未執行 setup 建立「影片觀看」工作表時略過
+        var seen = {}; db.all('videoViews').forEach(function (v) { if (v.studentId === s.id && v.completedAt) seen[v.videoId] = 1; });
+        out.videosTodo = db.all('resources').filter(function (r) { return r.section === VIDEO_SECTION && resourceVisible(r, s) && !seen[r.id]; }).length;
+      } catch (e) { out.videosTodo = 0; }
     }
     return out;
   },
@@ -762,8 +803,11 @@ var ACTIONS = {
 
   saveResource: function (db, env, ctx, p, S) {
     var a = requireAdmin(db, ctx), x = p.resource || {}, now = env.now();
-    if (RESOURCE_SECTIONS.indexOf(x.section) < 0) fail('類別錯誤');
+    var isVideo = x.section === VIDEO_SECTION;
+    if (RESOURCE_SECTIONS.indexOf(x.section) < 0 && !isVideo) fail('類別錯誤');
     if (!str(x.title)) fail('請填寫標題');
+    if (isVideo && !youtubeId(x.link)) fail('請貼上 YouTube 影片網址，例如 https://youtu.be/xxxxxxxxxxx');
+    if (isVideo && p.file && p.file.data) fail('學習影片請放在 YouTube，這裡只貼網址');
     var cohort = str(x.cohort); if (cohort && !/^\d+-\w+$/.test(cohort)) fail('梯次格式應為「學年度-梯次」，例如 115-1；留空代表所有梯次');
     var domain = str(x.domain); if (domain && csvList(S.DOMAINS).indexOf(domain) < 0) fail('領域應為：' + csvList(S.DOMAINS).join('、') + '，或留空代表全部');
     var link = str(x.link); if (link && !/^https?:\/\//i.test(link)) fail('連結需以 http:// 或 https:// 開頭');
@@ -785,16 +829,73 @@ var ACTIONS = {
     if (old) db.update('resources', rec); else db.insert('resources', rec);
     if (p.notify && rec.published === 'Y') {
       var ids = db.all('students').filter(function (s) { return s.lineUserId && isCurrentStudent(S, s, REQ.today) && resourceVisible(rec, s); }).map(function (s) { return s.lineUserId; });
-      env.notify(ids, '【' + (CALENDAR_SECTIONS.indexOf(rec.section) >= 0 ? '行事曆' : '專業知識') + '】' + (old ? '已更新' : '新增') + '：' + rec.title + (rec.cohort ? '（' + rec.cohort + (rec.domain ? ' ' + rec.domain : '') + '）' : '') + '\n請到學生專區查看');
+      env.notify(ids, '【' + (isVideo ? '學習影片' : CALENDAR_SECTIONS.indexOf(rec.section) >= 0 ? '行事曆' : '專業知識') + '】' + (old ? '已更新' : '新增') + '：' + rec.title + (rec.cohort ? '（' + rec.cohort + (rec.domain ? ' ' + rec.domain : '') + '）' : '') + '\n請到學生專區查看');
     }
-    return resourcePublic(rec);
+    return isVideo ? videoPublic(rec) : resourcePublic(rec);
   },
 
   deleteResource: function (db, env, ctx, p) {
     requireAdmin(db, ctx);
     var r = byId(db, 'resources', p.id); if (!r) fail('找不到此項目');
     if (r.fileId) { try { env.deleteFile(r.fileId); } catch (e) { } }
+    if (r.section === VIDEO_SECTION) db.all('videoViews').filter(function (v) { return v.videoId === r.id; }).forEach(function (v) { db.remove('videoViews', v.id); });
     db.remove('resources', p.id); return true;
+  },
+
+  /* ----- 學習影片（v1.7.0）：在系統內播放，記錄「已開啟」與實際播放比例 ----- */
+  /** 學生：自己看得到的影片與觀看進度（教師可帶 asStudent 唯讀檢視） */
+  listVideos: function (db, env, ctx, p, S) {
+    var s = viewStudent(db, ctx, p), mine = {};
+    db.all('videoViews').forEach(function (v) { if (v.studentId === s.id) mine[v.videoId] = v; });
+    return db.all('resources').filter(function (r) { return r.section === VIDEO_SECTION && resourceVisible(r, s); })
+      .sort(function (a, b) { return (num(a.sort, 999) - num(b.sort, 999)) || (a.updatedAt < b.updatedAt ? 1 : -1); })
+      .map(function (r) { var o = videoPublic(r); o.progress = videoProgressPublic(mine[r.id]); return o; });
+  },
+  /** 學生開啟影片：第一次開啟時記下時間 */
+  videoOpened: function (db, env, ctx, p) {
+    var x = studentVideo(db, ctx, p), now = env.now(), v = videoView(db, x.r.id, x.s.id);
+    if (!v) { v = { id: uid('V'), videoId: x.r.id, studentId: x.s.id, name: x.s.name, title: x.r.title, openedAt: now.stamp, lastAt: now.stamp, duration: '', watched: '0', percent: '0', completedAt: '', segments: '' }; db.insert('videoViews', v); }
+    else { v.lastAt = now.stamp; if (!v.openedAt) v.openedAt = now.stamp; db.update('videoViews', v); }
+    return videoProgressPublic(v);
+  },
+  /** 學生回報實際播放的片段（秒）。重複看的部分只算一次、快轉跳過的不算；累計達 VIDEO_COMPLETE_PCT 即標記「已看完」 */
+  videoProgress: function (db, env, ctx, p, S) {
+    var x = studentVideo(db, ctx, p), now = env.now(), v = videoView(db, x.r.id, x.s.id);
+    if (!v) { ACTIONS.videoOpened(db, env, ctx, p); v = videoView(db, x.r.id, x.s.id); }
+    var dur = Math.round(num(p.duration, 0)) || num(v.duration, 0);
+    if (!(dur > 0 && dur <= 6 * 3600)) fail('無法取得影片長度');
+    var add = (Array.isArray(p.segments) ? p.segments : []).slice(0, 500).map(function (g) {
+      return [Math.max(0, Math.round(num(g && g[0], -1))), Math.min(dur, Math.round(num(g && g[1], -1)))];
+    }).filter(function (g) { return g[0] >= 0 && g[1] > g[0]; });
+    var old = mergeSegs(parseSegs(v.segments)), merged = mergeSegs(old.concat(add));
+    /* 合理性檢查：兩次回報之間，新增的觀看秒數不會超過經過時間的 2.5 倍（容許 2 倍速播放）＋ 30 秒 */
+    var gain = segsLen(merged) - segsLen(old), elapsed = Math.max(0, stampSec(now.stamp) - stampSec(v.lastAt || v.openedAt));
+    if (gain > elapsed * 2.5 + 30) merged = old;
+    if (merged.length > 200) merged = merged.slice(0, 200);
+    var watched = Math.min(dur, segsLen(merged)), pct = Math.min(100, Math.floor(watched / dur * 100));
+    v.duration = String(dur); v.watched = String(watched); v.percent = String(pct); v.lastAt = now.stamp; v.title = x.r.title;
+    v.segments = merged.map(function (g) { return g[0] + '-' + g[1]; }).join(';');
+    if (!v.completedAt && pct >= videoPct(S)) v.completedAt = now.stamp;
+    db.update('videoViews', v);
+    return videoProgressPublic(v);
+  },
+  /** 教師：每部影片的觀看狀況（依梯次、領域篩選；只列出看得到該影片的學生） */
+  videoStats: function (db, env, ctx, p, S) {
+    requireAdmin(db, ctx);
+    var cohort = p.cohort === undefined ? 'current' : p.cohort;
+    var students = db.all('students').filter(function (s) { return s.active === 'Y' && matchCohortFilter(S, s, cohort, p.domain); });
+    var views = {}; db.all('videoViews').forEach(function (v) { views[v.videoId + '|' + v.studentId] = v; });
+    return db.all('resources').filter(function (r) {
+      return r.section === VIDEO_SECTION && (cohort === 'all' || !r.cohort || (cohort === 'current' ? csvList(S.CURRENT_COHORTS).indexOf(r.cohort) >= 0 || !csvList(S.CURRENT_COHORTS).length : r.cohort === cohort)) && (!p.domain || !r.domain || r.domain === p.domain);
+    }).sort(function (a, b) { return (num(a.sort, 999) - num(b.sort, 999)) || (a.updatedAt < b.updatedAt ? 1 : -1); }).map(function (r) {
+      var o = videoPublic(r), cnt = { total: 0, done: 0, opened: 0, none: 0 };
+      o.rows = students.filter(function (s) { return resourceVisible({ cohort: r.cohort, domain: r.domain, section: r.section, published: 'Y' }, s); }).map(function (s) {
+        var v = views[r.id + '|' + s.id], st = videoStatus(v);
+        cnt.total++; if (st === '已看完') cnt.done++; else if (st === '已開啟') cnt.opened++; else cnt.none++;
+        return { studentId: s.id, name: s.name, cohort: cohortOf(s), domain: s.domain, bound: !!s.lineUserId, status: st, percent: v ? num(v.percent, 0) : 0, openedAt: v ? v.openedAt : '', lastAt: v ? v.lastAt : '', completedAt: v ? v.completedAt : '' };
+      }).sort(function (a, b) { return a.studentId < b.studentId ? -1 : 1; });
+      o.counts = cnt; return o;
+    });
   },
 
   /* ----- 教師：出缺勤 ----- */
@@ -1057,7 +1158,7 @@ var ACTIONS = {
 
 /* 會寫入資料的動作：Apps Script 會加鎖，避免同時寫入衝突。
  * me（開啟頁面）不在清單內：只讀不排隊；需要更新「LINE 使用者」最近使用時間時，由 env.later 在鎖內補寫。 */
-var WRITE_ACTIONS = ['saveResource', 'deleteResource', 'removeLineUsers', 'unblockLineUser', 'purgeNonCurrent', 'bindStudent', 'bindAdmin', 'punch', 'submitPunchReport', 'submitLeave', 'cancelLeave', 'uploadLeaveProof', 'deleteLeaveProof', 'manualPunch', 'voidPunch', 'decidePunchReport', 'reviewLeave', 'saveMakeup', 'deleteMakeup', 'saveStudent', 'importStudents', 'resetStudentBinding', 'inviteAdmin', 'updateAdmin', 'deleteAdmin', 'saveSettings'];
+var WRITE_ACTIONS = ['saveResource', 'deleteResource', 'videoOpened', 'videoProgress', 'removeLineUsers', 'unblockLineUser', 'purgeNonCurrent', 'bindStudent', 'bindAdmin', 'punch', 'submitPunchReport', 'submitLeave', 'cancelLeave', 'uploadLeaveProof', 'deleteLeaveProof', 'manualPunch', 'voidPunch', 'decidePunchReport', 'reviewLeave', 'saveMakeup', 'deleteMakeup', 'saveStudent', 'importStudents', 'resetStudentBinding', 'inviteAdmin', 'updateAdmin', 'deleteAdmin', 'saveSettings'];
 
 function handleAction(db, env, ctx, action, params) {
   try {
@@ -1074,7 +1175,7 @@ function handleAction(db, env, ctx, action, params) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { handleAction: handleAction, computeDay: computeDay, SCHEMA: SCHEMA, DEFAULT_SETTINGS: DEFAULT_SETTINGS };
+if (typeof module !== 'undefined') module.exports = { handleAction: handleAction, computeDay: computeDay, SCHEMA: SCHEMA, DEFAULT_SETTINGS: DEFAULT_SETTINGS, youtubeId: youtubeId };
 
 /* 記憶體資料庫（展示版與測試用） */
 function createMemDb(seed) {
@@ -1325,7 +1426,7 @@ function flagPills(day) {
     return '<span class="pill ' + FLAG_CLASS[f] + '">' + FLAG_LABEL[f] + extra + '</span>';
   }).join(' ');
 }
-function statusPill(s) { var c = { '待審核': 'warn', '核准': 'ok', '駁回': 'bad', '已取消': 'mute', '待處理': 'warn', '已認定': 'ok', '已裁決': 'info', '指定補時': 'warn', '免計遲到': 'mute', '時數調整': 'info', '已補登記': 'ok' }[s] || 'mute'; return '<span class="pill ' + c + '">' + esc(s) + '</span>'; }
+function statusPill(s) { var c = { '待審核': 'warn', '核准': 'ok', '駁回': 'bad', '已取消': 'mute', '待處理': 'warn', '已認定': 'ok', '已裁決': 'info', '指定補時': 'warn', '免計遲到': 'mute', '時數調整': 'info', '已補登記': 'ok', '已看完': 'ok', '已開啟': 'info', '未開啟': 'mute' }[s] || 'mute'; return '<span class="pill ' + c + '">' + esc(s) + '</span>'; }
 function levelPill(L) { return L.level === 'stop' ? '<span class="pill bad">中止實習</span>' : L.level === 'warn' ? '<span class="pill warn">警示</span>' : ''; }
 function alertsHtml(L) {
   if (!L || !L.alerts.length) return '';
@@ -1477,7 +1578,18 @@ function seedDemo() {
     db.data.attendance = db.data.attendance.filter(function (a) { return !(a.studentId === '115-1-S5' && a.date === md && a.type === 'OUT'); });
   }
   seedResources(db, today);
+  seedVideos(db, today, names);
   return db.data;
+}
+/* 展示用：學習影片與部分學生的觀看紀錄（展示版以 60 秒模擬影片播放） */
+function seedVideos(db, today, names) {
+  var vids = [['VD1', '院區環境與安全介紹', '', '報到第一週請看完，了解院區動線、感染控制與緊急應變。', '1'], ['VD2', '生理領域：FIM 評估示範', '生理', '評估前請先看過，注意每個項目的計分標準。', '2'], ['VD3', '小兒領域：PDMS-2 施測重點', '小兒', '', '3']];
+  vids.forEach(function (v) { db.insert('resources', { id: v[0], section: '學習影片', cohort: '115-1', domain: v[2], topic: '', title: v[1], content: v[3], fileId: '', fileName: '', mimeType: '', link: 'https://youtu.be/aqz-KE-bpKQ', sort: v[4], published: 'Y', updatedBy: '示範老師', updatedAt: addDays(today, -20) + ' 09:00:00' }); });
+  // [影片, 學生序號, 觀看比例(%)]；100 以上代表已看完
+  [['VD1', 1, 100], ['VD1', 2, 100], ['VD1', 3, 45], ['VD1', 4, 100], ['VD3', 1, 100], ['VD3', 3, 20], ['VD2', 2, 92], ['VD2', 4, 60]].forEach(function (x, i) {
+    var n = names[x[1]], d = addDays(today, -15 + i), pct = Math.min(100, x[2]), w = Math.round(60 * pct / 100);
+    db.insert('videoViews', { id: 'VV' + i, videoId: x[0], studentId: n[0], name: n[1], title: '', openedAt: d + ' 18:2' + i + ':00', lastAt: d + ' 18:40:00', duration: '60', watched: String(w), percent: String(pct), completedAt: pct >= 90 ? d + ' 18:40:00' : '', segments: '0-' + w });
+  });
 }
 /* 展示用：行事曆與專業知識（圖片用畫布即時產生；PDF 為最簡單的英文示範檔） */
 function demoSchedulePng(title, rows) {
@@ -1528,12 +1640,12 @@ function seedResources(db, today) {
 </script>
 <script>
 var ME = null, TAB = 'today', CACHE = {}, FILTER = { cohort: 'current', domain: '' };
-var FILTER_TABS = ['today', 'report', 'ledger', 'resources', 'students'];
+var FILTER_TABS = ['today', 'report', 'ledger', 'resources', 'videos', 'students'];
 function fp(o) { o = o || {}; o.cohort = FILTER.cohort; o.domain = FILTER.domain; return o; }
 /* 手機底部導覽：常用 4 個＋「更多」（其餘分頁以選單開啟）；電腦版維持上方分頁 */
-var TAB_ICON = { today: '🏠', report: '📋', ledger: '⏳', leaves: '📝', reports: '🕘', resources: '🗓', students: '👥', users: '💬', admins: '🔑', settings: '⚙️' };
+var TAB_ICON = { today: '🏠', report: '📋', ledger: '⏳', leaves: '📝', reports: '🕘', resources: '🗓', videos: '🎬', students: '👥', users: '💬', admins: '🔑', settings: '⚙️' };
 var NAV_MAIN = [['today', '今日'], ['report', '出缺勤'], ['ledger', '補實習'], ['leaves', '請假審核']], BADGES = {};
-var TABS = [['today', '今日'], ['report', '出缺勤'], ['ledger', '補實習與警示'], ['leaves', '請假審核'], ['reports', '打卡報備'], ['resources', '行事曆與教材'], ['students', '學生名單'], ['users', 'LINE 使用者'], ['admins', '管理人'], ['settings', '系統設定']];
+var TABS = [['today', '今日'], ['report', '出缺勤'], ['ledger', '補實習與警示'], ['leaves', '請假審核'], ['reports', '打卡報備'], ['resources', '行事曆與教材'], ['videos', '學習影片'], ['students', '學生名單'], ['users', 'LINE 使用者'], ['admins', '管理人'], ['settings', '系統設定']];
 
 async function boot() {
   $('#app').innerHTML = loadingHtml('正在登入 LINE…');
@@ -1553,7 +1665,7 @@ function render() {
   $('#tMore').onclick = moreSheet;
   if ($('#toS')) $('#toS').onclick = function () { goZone('student'); };
   if ($('#fC')) { $('#fC').value = FILTER.cohort; $('#fD').value = FILTER.domain; $('#fC').onchange = $('#fD').onchange = function () { FILTER.cohort = $('#fC').value; FILTER.domain = $('#fD').value; render(); }; }
-  ({ today: tabToday, report: tabReport, ledger: tabLedger, leaves: tabLeaves, reports: tabReports, students: tabStudents, users: tabUsers, resources: tabResources, admins: tabAdmins, settings: tabSettings })[TAB]();
+  ({ today: tabToday, report: tabReport, ledger: tabLedger, leaves: tabLeaves, reports: tabReports, students: tabStudents, users: tabUsers, resources: tabResources, videos: tabVideos, admins: tabAdmins, settings: tabSettings })[TAB]();
   refreshBadges(true);
 }
 function filterBar() {
@@ -1862,6 +1974,59 @@ function resourceForm(r) {
     });
 }
 
+/* ---------- 學習影片（v1.7.0）：YouTube 不公開影片，看誰已開啟／已看完 ---------- */
+var VS_OPEN = {};
+async function tabVideos() {
+  var pct = C().videoCompletePct || 90;
+  $('#main').innerHTML = '<div class="card"><div class="filters"><h2 style="margin:0" class="grow">🎬 學習影片</h2><button class="btn sm" id="vAdd">＋ 新增影片</button></div>' +
+    '<p class="small muted" style="margin:8px 0 0">影片請上傳到 YouTube，設為「不公開」並開啟「允許嵌入」，再把網址貼到這裡。學生在學生專區「影片」分頁觀看：點開就記錄「已開啟」，實際播放達 ' + pct + '% 才算「已看完」，快轉跳過的部分不算（比例可在系統設定調整）。</p></div>' +
+    '<div id="vsBody">' + loadingHtml() + '</div>';
+  $('#vAdd').onclick = function () { videoForm(null); };
+  try {
+    var list = await api('videoStats', fp());
+    $('#vsBody').innerHTML = list.length ? list.map(videoStatCard).join('') : '<div class="card empty">目前篩選條件下沒有學習影片。按右上「新增影片」開始。</div>';
+    $$('[data-ve]', $('#vsBody')).forEach(function (b) { b.onclick = function () { videoForm(list.filter(function (v) { return v.id === b.dataset.ve; })[0]); }; });
+    $$('details[data-vo]', $('#vsBody')).forEach(function (d) { d.ontoggle = function () { VS_OPEN[d.dataset.vo] = d.open; }; });
+    $$('[data-sid]', $('#vsBody')).forEach(function (tr) { tr.onclick = function () { studentDetail(tr.dataset.sid); }; });
+  } catch (e) { $('#vsBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function videoStatCard(v) {
+  var c = v.counts, meta = [v.cohort || '所有梯次', v.domain || '全部領域', v.topic].filter(Boolean).map(esc).join('・');
+  var order = { '未開啟': 0, '已開啟': 1, '已看完': 2 };
+  var rows = v.rows.slice().sort(function (a, b) { return (order[a.status] - order[b.status]) || (a.studentId < b.studentId ? -1 : 1); });
+  return '<div class="card res"><div class="row"><b class="grow">' + esc(v.title) + '</b>' + (v.published === 'N' ? '<span class="pill mute">未發布</span>' : '') + '<button class="btn sm ghost" data-ve="' + esc(v.id) + '">編輯</button></div>' +
+    '<div class="small muted" style="margin-top:2px">' + meta + '・<a href="' + esc(v.link) + '" target="_blank" rel="noopener">YouTube 連結</a></div>' +
+    '<div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><span class="pill ok">已看完 ' + c.done + '</span><span class="pill info">已開啟 ' + c.opened + '</span><span class="pill ' + (c.none ? 'warn' : 'mute') + '">未開啟 ' + c.none + '</span><span class="small muted">共 ' + c.total + ' 位學生</span></div>' +
+    '<div class="vbar" style="margin-top:8px"><i style="width:' + (c.total ? Math.round(c.done / c.total * 100) : 0) + '%"></i></div>' +
+    (rows.length ? '<details data-vo="' + esc(v.id) + '"' + (VS_OPEN[v.id] ? ' open' : '') + ' style="margin-top:10px"><summary class="small" style="cursor:pointer;color:var(--pri);font-weight:700">查看每位學生</summary>' +
+      '<table class="t" style="margin-top:8px"><thead><tr><th>學號</th><th>姓名</th><th>領域</th><th>狀態</th><th class="num">觀看比例</th><th>首次開啟</th><th>看完時間</th></tr></thead><tbody>' +
+      rows.map(function (x) { return '<tr class="click" data-sid="' + esc(x.studentId) + '"><td>' + esc(x.studentId) + '</td><td>' + esc(x.name) + (x.bound ? '' : ' <span class="pill mute">未綁定</span>') + '</td><td>' + esc(x.domain) + '</td><td>' + statusPill(x.status) + '</td><td class="num">' + (x.status === '未開啟' ? '—' : x.percent + '%') + '</td><td>' + esc(String(x.openedAt).slice(5, 16) || '—') + '</td><td>' + esc(String(x.completedAt).slice(5, 16) || '—') + '</td></tr>'; }).join('') +
+      '</tbody></table></details>' : '<p class="small muted" style="margin:8px 0 0">目前篩選條件下沒有符合的學生。</p>') + '</div>';
+}
+function videoForm(v) {
+  var isNew = !v, c = C();
+  v = v || { cohort: c.cohorts[0] || '', domain: FILTER.domain || '', published: 'Y' };
+  modal(isNew ? '新增學習影片' : '編輯：' + v.title,
+    '<label class="f">標題 *</label><input class="in" id="vfTi" value="' + esc(v.title || '') + '" placeholder="例如 院區環境與安全介紹">' +
+    '<label class="f">YouTube 影片網址 *</label><input class="in" id="vfL" value="' + esc(v.link || '') + '" placeholder="https://youtu.be/…" inputmode="url">' +
+    '<p class="small muted" style="margin:4px 0 0">在 YouTube 影片按「分享」複製網址貼上。影片請設為「不公開」，並在 YouTube 工作室的影片詳細資料 › 授權 › 勾選「允許嵌入」。</p>' +
+    '<div class="grid2"><div><label class="f">梯次（留空 = 每一梯都看得到）</label><input class="in" id="vfC" list="vfCL" value="' + esc(v.cohort || '') + '" placeholder="例如 115-1"><datalist id="vfCL">' + c.cohorts.map(function (k) { return '<option value="' + esc(k) + '">'; }).join('') + '</datalist></div>' +
+    '<div><label class="f">領域</label><select class="in" id="vfD"><option value="">全部領域</option>' + c.domains.map(function (d) { return '<option' + (d === v.domain ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select></div></div>' +
+    '<label class="f">說明（選填，例如觀看重點、期限）</label><textarea class="in" id="vfCt" style="min-height:90px">' + esc(v.content || '') + '</textarea>' +
+    '<div class="grid2"><div><label class="f">排序（數字小的在前）</label><input class="in" id="vfO" inputmode="numeric" value="' + esc(v.sort || '') + '"></div><div><label class="f">狀態</label><select class="in" id="vfP"><option value="Y"' + (v.published !== 'N' ? ' selected' : '') + '>發布（學生看得到）</option><option value="N"' + (v.published === 'N' ? ' selected' : '') + '>草稿（學生看不到）</option></select></div></div>' +
+    '<label class="check" style="background:var(--info-soft)"><input type="checkbox" id="vfN"' + (isNew ? ' checked' : '') + '><span>儲存後用 LINE 通知相關學生</span></label>' +
+    '<div class="row" style="margin-top:14px">' + (isNew ? '' : '<button class="btn danger" id="vfDel">刪除</button>') + '<span class="grow"></span><button class="btn" id="vfGo">儲存</button></div>',
+    function (b, close) {
+      $('#vfGo', b).onclick = function () {
+        busy($('#vfGo', b), async function () {
+          await api('saveResource', { resource: { id: v.id, section: '學習影片', cohort: $('#vfC', b).value, domain: $('#vfD', b).value, topic: v.topic || '', title: $('#vfTi', b).value, content: $('#vfCt', b).value, link: $('#vfL', b).value, sort: $('#vfO', b).value, published: $('#vfP', b).value }, notify: $('#vfN', b).checked });
+          toast('已儲存', 'ok'); close(); tabVideos();
+        }).catch(function () { });
+      };
+      if (!isNew) $('#vfDel', b).onclick = async function () { if (!(await confirmBox('確定刪除「' + v.title + '」？學生的觀看紀錄也會一併刪除（YouTube 上的影片不會被刪）。', '刪除'))) return; await api('deleteResource', { id: v.id }); toast('已刪除'); close(); tabVideos(); };
+    });
+}
+
 /* ---------- 學生名單 ---------- */
 var ST_Q = '', ST_SHOW_INACTIVE = false;
 async function tabStudents() {
@@ -1996,6 +2161,7 @@ async function tabSettings() {
     var groups = [['基本資訊', ['SITE_NAME', 'PROGRAM_NAME']], ['梯次與登入', ['CURRENT_COHORTS', 'DOMAINS', 'REQUIRE_BIND_CODE']], ['院區與時間', ['GEOFENCES', 'MAX_ACCURACY_M', 'STORE_COORDS', 'WORK_START', 'MEETING', 'WORK_END', 'LUNCH', 'DAY_HOURS', 'WORKDAYS']],
       ['遲到規則', ['LATE_GRACE_MIN', 'LATE_UNIT_MIN', 'LATE_UNIT_HOURS', 'LATE_WARN_COUNT', 'LATE_DEDUCT_POINTS', 'LATE_STOP_COUNT']],
       ['請假與補實習規則', ['LEAVE_TYPES', 'LEAVE_FREE_HOURS', 'LEAVE_MAKEUP_RATIO', 'LEAVE_EXEMPT_TYPES', 'MAKEUP_MAX_DAYS', 'URGENT_LEAVE_DEADLINE', 'PROOF_TYPES', 'RULES_TEXT']],
+      ['學習影片', ['VIDEO_COMPLETE_PCT']],
       ['LINE 串接與圖文選單', ['LINE_LOGIN_CHANNEL_ID', 'MESSAGING_ACCESS_TOKEN', 'STUDENT_LIFF_ID', 'TEACHER_LIFF_ID', 'RICHMENU_IMAGE_BASE', 'RICHMENU_ID']]];
     var byKey = {}; r.settings.forEach(function (s) { byKey[s.id] = s; });
     var field = function (k) {
