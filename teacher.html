@@ -1,11 +1,15 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.3.0 -->
+<!-- v1.5.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>教師專區｜新光醫院職能治療實習</title>
-<script src="config.js?v=1.3.0"></script>
+<!-- 先和後端、LINE 建立連線，省下第一次查詢的等待 -->
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="preconnect" href="https://api.line.me">
+<script src="config.js?v=1.5.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>/* v1.3.0 白底明亮配色・手機優先
  * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
@@ -200,7 +204,7 @@ tr.lv-stop td{background:#fff6f5} tr.lv-warn td{background:#fffaf0}
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.3.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.5.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -222,7 +226,7 @@ var DEFAULT_SETTINGS = [
   ['PROGRAM_NAME', '職能治療實習', '實習計畫名稱（顯示用）'],
   ['CURRENT_COHORTS', '115-1', '當梯（學年度-梯次），只有這些梯次的學生能使用；多梯同時進行以逗號分隔，例如 115-1,115-2'],
   ['DOMAINS', '生理,小兒', '實習領域，以逗號分隔'],
-  ['REQUIRE_BIND_CODE', 'Y', '初次登入是否需要綁定碼（Y = 需要，較安全；N = 只核對學年度、梯次、領域、學號、姓名）'],
+  ['REQUIRE_BIND_CODE', 'Y', '初次登入是否需要綁定碼（Y = 需要，較安全；N = 只核對學年度、梯次、學號）'],
   ['GEOFENCES', '25.0961,121.5199,300', '打卡範圍：緯度,經度,半徑(公尺)；多個範圍以 ; 分隔。請以 Google 地圖核對座標'],
   ['MAX_ACCURACY_M', '200', '手機定位誤差超過此值(公尺)即拒絕打卡'],
   ['WORK_START', '08:00', '每日報到時間'],
@@ -492,8 +496,14 @@ function normYear(v) { var y = str(v).replace(/[^\d]/g, ''); return y; }
 function normBatch(v) { var b = str(v).replace(/^第|梯$/g, '').replace(/[^\dA-Za-z]/g, ''); return b; }
 /* ---------------- LINE 使用者紀錄 ---------------- */
 function userRec(db, userId) { return byId(db, 'users', userId); }
-function touchUser(db, env, ctx, role, studentId) {
+/** 記錄 LINE 使用者最近使用時間。opts.lazy：只在需要寫入時，交給 env.later 稍後在鎖內補寫（開啟頁面不必排隊等鎖） */
+function touchUser(db, env, ctx, role, studentId, opts) {
   var now = env.now(), u = userRec(db, ctx.userId);
+  if (opts && opts.lazy && env.later) {
+    var need = !u || u.role !== role || str(u.studentId) !== str(studentId || '') || (ctx.lineName && u.lineName !== ctx.lineName) || str(u.lastSeen).slice(0, 10) !== now.date;
+    if (need) env.later(function (wdb) { touchUser(wdb, env, ctx, role, studentId); });
+    return;
+  }
   if (!u) { db.insert('users', { id: ctx.userId, lineName: ctx.lineName || '', role: role, studentId: studentId || '', status: '正常', firstSeen: now.stamp, lastSeen: now.stamp, note: '' }); return; }
   var changed = u.role !== role || str(u.studentId) !== str(studentId || '') || (ctx.lineName && u.lineName !== ctx.lineName) || str(u.lastSeen).slice(0, 10) !== now.date;
   if (changed) { u.role = role; u.studentId = studentId || ''; if (ctx.lineName) u.lineName = ctx.lineName; u.lastSeen = now.stamp; db.update('users', u); }
@@ -535,7 +545,8 @@ var ACTIONS = {
     var out = { userId: ctx.userId, lineName: ctx.lineName, config: publicConfig(S), now: env.now() };
     if (a) out.admin = pick(a, ['id', 'name', 'role']);
     if (s && !isCurrentStudent(S, s, out.now.date)) { out.blocked = '本系統僅開放當梯實習生使用。您登記的梯次為 ' + (cohortOf(s) || '未設定') + (s.domain ? '（' + s.domain + '）' : '') + '，目前未開放。如需回院補實習，請洽臨床教師開放使用期限。'; s = null; }
-    touchUser(db, env, ctx, a ? '教師' : s || findStudent(db, ctx.userId) ? '學生' : '未綁定', (findStudent(db, ctx.userId) || {}).id);
+    var bound = findStudent(db, ctx.userId);
+    touchUser(db, env, ctx, a ? '教師' : bound ? '學生' : '未綁定', (bound || {}).id, { lazy: true });
     if (s) {
       out.student = studentPublic(s);
       out.todayPunches = db.all('attendance').filter(function (x) { return x.studentId === s.id && x.date === out.now.date && x.voided !== 'Y'; }).map(function (x) { return pick(x, ['type', 'time', 'source']); });
@@ -545,17 +556,18 @@ var ACTIONS = {
   },
 
   bindStudent: function (db, env, ctx, p, S) {
-    var year = normYear(p.year), batch = normBatch(p.batch), domain = str(p.domain), id = str(p.studentId), name = str(p.name).replace(/\s/g, ''), code = str(p.bindCode).toUpperCase();
+    // v1.5.0 起：學生只需選學年度、梯次並填學號（員工代號）＋綁定碼；姓名與領域直接以實習名單為準
+    var year = normYear(p.year), batch = normBatch(p.batch), id = str(p.studentId), code = str(p.bindCode).toUpperCase();
     var needCode = S.REQUIRE_BIND_CODE !== 'N';
-    if (!year || !batch || !domain) fail('請填寫實習學年度、梯次與領域');
-    if (!id || !name) fail('請填寫學號與姓名');
+    if (!year || !batch) fail('請選擇實習學年度與梯次');
+    if (!id) fail('請填寫學號（員工代號）');
     if (needCode && !code) fail('請填寫綁定碼');
     if (findStudent(db, ctx.userId)) fail('此 LINE 帳號已綁定學生身分');
     var cohorts = csvList(S.CURRENT_COHORTS), s = byId(db, 'students', id);
     var extended = s && isDate(s.accessUntil) && REQ.today <= s.accessUntil;
     if (cohorts.length && cohorts.indexOf(year + '-' + batch) < 0 && !extended) fail('本系統目前只開放當梯實習生使用，' + year + ' 學年度第 ' + batch + ' 梯未開放');
-    var mismatch = !s || s.active !== 'Y' || str(s.name).replace(/\s/g, '') !== name || normYear(s.year) !== year || normBatch(s.batch) !== batch || str(s.domain) !== domain;
-    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、領域、學號、姓名是否正確，或洽臨床教師');
+    var mismatch = !s || s.active !== 'Y' || normYear(s.year) !== year || normBatch(s.batch) !== batch;
+    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、學號（員工代號）是否正確，或洽臨床教師');
     if (needCode && str(s.bindCode).toUpperCase() !== code) fail('綁定碼錯誤');
     if (!isCurrentStudent(S, s, REQ.today)) fail('本系統目前只開放當梯實習生使用');
     if (s.lineUserId && s.lineUserId !== ctx.userId) fail('此學號已被其他 LINE 帳號綁定，請洽老師重設');
@@ -601,8 +613,11 @@ var ACTIONS = {
     var rec = { id: uid('P'), studentId: s.id, name: s.name, date: now.date, type: type, time: now.time, lat: keep ? lat.toFixed(6) : '', lng: keep ? lng.toFixed(6) : '', accuracy: isNaN(acc) ? '' : Math.round(acc), distance: best.d, source: 'LINE', note: '', createdAt: now.stamp, temp: '', voided: '' };
     db.insert('attendance', rec);
     var out = pick(rec, ['type', 'time', 'date', 'distance']);
+    var rep = buildReport(db, env, S, [s], now.date, now.date)[0], day = rep.days[0], L = rep.ledger;
+    /* 一併回傳今日打卡與補實習統計，畫面不必再查一次 */
+    out.todayPunches = todays.concat([rec]).map(function (x) { return pick(x, ['type', 'time', 'source']); });
+    out.ledger = L;
     if (type === 'IN') {
-      var rep = buildReport(db, env, S, [s], now.date, now.date)[0], day = rep.days[0], L = rep.ledger;
       out.lateMin = day && day.flags.indexOf('late') >= 0 ? day.lateMin : 0;
       out.lateHours = out.lateMin ? day.lateHours : 0;
       out.lateCount = L.lateCount; out.deduct = L.deduct; out.alerts = L.alerts;
@@ -805,6 +820,13 @@ var ACTIONS = {
   },
 
   /* ----- 教師：打卡報備認定 ----- */
+  /** 教師專區分頁上的待處理數字（待審核請假、待處理打卡報備），一次取回 */
+  pendingCounts: function (db, env, ctx) {
+    requireAdmin(db, ctx);
+    return { leaves: db.all('leaves').filter(function (l) { return l.status === LEAVE_STATUS.PENDING; }).length,
+      reports: db.all('reports').filter(function (r) { return r.status === '待處理'; }).length };
+  },
+
   listPunchReports: function (db, env, ctx, p) {
     requireAdmin(db, ctx);
     var att = groupBy(db.all('attendance'), 'studentId');
@@ -1027,7 +1049,9 @@ var ACTIONS = {
   }
 };
 
-var WRITE_ACTIONS = ['me', 'saveResource', 'deleteResource', 'removeLineUsers', 'unblockLineUser', 'purgeNonCurrent', 'bindStudent', 'bindAdmin', 'punch', 'submitPunchReport', 'submitLeave', 'cancelLeave', 'uploadLeaveProof', 'deleteLeaveProof', 'manualPunch', 'voidPunch', 'decidePunchReport', 'reviewLeave', 'saveMakeup', 'deleteMakeup', 'saveStudent', 'importStudents', 'resetStudentBinding', 'inviteAdmin', 'updateAdmin', 'deleteAdmin', 'saveSettings'];
+/* 會寫入資料的動作：Apps Script 會加鎖，避免同時寫入衝突。
+ * me（開啟頁面）不在清單內：只讀不排隊；需要更新「LINE 使用者」最近使用時間時，由 env.later 在鎖內補寫。 */
+var WRITE_ACTIONS = ['saveResource', 'deleteResource', 'removeLineUsers', 'unblockLineUser', 'purgeNonCurrent', 'bindStudent', 'bindAdmin', 'punch', 'submitPunchReport', 'submitLeave', 'cancelLeave', 'uploadLeaveProof', 'deleteLeaveProof', 'manualPunch', 'voidPunch', 'decidePunchReport', 'reviewLeave', 'saveMakeup', 'deleteMakeup', 'saveStudent', 'importStudents', 'resetStudentBinding', 'inviteAdmin', 'updateAdmin', 'deleteAdmin', 'saveSettings'];
 
 function handleAction(db, env, ctx, action, params) {
   try {
@@ -1524,7 +1548,7 @@ function render() {
   if ($('#toS')) $('#toS').onclick = function () { goZone('student'); };
   if ($('#fC')) { $('#fC').value = FILTER.cohort; $('#fD').value = FILTER.domain; $('#fC').onchange = $('#fD').onchange = function () { FILTER.cohort = $('#fC').value; FILTER.domain = $('#fD').value; render(); }; }
   ({ today: tabToday, report: tabReport, ledger: tabLedger, leaves: tabLeaves, reports: tabReports, students: tabStudents, users: tabUsers, resources: tabResources, admins: tabAdmins, settings: tabSettings })[TAB]();
-  refreshBadges();
+  refreshBadges(true);
 }
 function filterBar() {
   var c = C();
@@ -1532,15 +1556,23 @@ function filterBar() {
     c.cohorts.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('') + '<option value="all">全部梯次（含往梯）</option></select>' +
     '<span class="muted">領域</span><select class="in" id="fD"><option value="">全部</option>' + c.domains.map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('') + '</select></div></div>';
 }
-async function refreshBadges() {
+/** 分頁上的待處理數字。切換分頁時 60 秒內沿用上次結果（lazy），審核後立即更新 */
+var BADGE_AT = 0;
+function drawBadges() {
+  var l = BADGES.leaves || 0, r = BADGES.reports || 0;
+  var set = function (k, n) { var b = $('#bd_' + k); if (b) b.innerHTML = n ? '<span class="badge">' + n + '</span>' : ''; };
+  set('leaves', l); set('reports', r);
+  var n = $('#bn_leaves'); if (n) n.innerHTML = l ? '<span class="badge">' + l + '</span>' : '';
+  n = $('#bn_more'); if (n) n.innerHTML = r ? '<span class="badge">' + r + '</span>' : '';
+}
+async function refreshBadges(lazy) {
+  if (lazy && Date.now() - BADGE_AT < 60000) { drawBadges(); return; }
   try {
-    var l = await api('listLeaves', { status: '待審核' }), r = await api('listPunchReports', { status: '待處理' });
-    var set = function (k, n) { var b = $('#bd_' + k); if (b) b.innerHTML = n ? '<span class="badge">' + n + '</span>' : ''; };
-    BADGES = { leaves: l.length, reports: r.length };
-    set('leaves', l.length); set('reports', r.length);
-    var n = $('#bn_leaves'); if (n) n.innerHTML = l.length ? '<span class="badge">' + l.length + '</span>' : '';
-    n = $('#bn_more'); if (n) n.innerHTML = r.length ? '<span class="badge">' + r.length + '</span>' : '';
-  } catch (e) { }
+    BADGE_AT = Date.now();
+    var c = await api('pendingCounts');
+    BADGES = { leaves: c.leaves, reports: c.reports };
+    drawBadges();
+  } catch (e) { BADGE_AT = 0; }
 }
 
 function bottomNav() {
