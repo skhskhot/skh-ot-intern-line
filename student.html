@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.5.0 -->
+<!-- v1.6.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>學生專區｜新光醫院職能治療實習</title>
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://api.line.me">
-<script src="config.js?v=1.5.0"></script>
+<script src="config.js?v=1.6.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>/* v1.3.0 白底明亮配色・手機優先
  * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
@@ -212,7 +212,7 @@ body.ro .wr{display:none!important}.roonly{display:none}body.ro .roonly{display:
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.5.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.6.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -543,6 +543,11 @@ function viewStudent(db, ctx, p) {
   if (p && p.asStudent) { requireAdmin(db, ctx); return studentOf(db, p.asStudent); }
   return requireStudent(db, ctx);
 }
+/** 學號編碼（v1.6.0）：S1、S2… 每梯都從 S1 開始，系統內部存成「學年度-梯次-S1」（例如 115-1-S1）以區分不同梯；其他格式的學號照原樣使用 */
+function studentKey(year, batch, id) {
+  var raw = str(id).replace(/\s/g, ''), up = raw.toUpperCase();
+  return /^S\d+$/.test(up) && year && batch ? year + '-' + batch + '-' + up : raw;
+}
 function studentOf(db, id) { var s = byId(db, 'students', id); if (!s) fail('查無學生'); return s; }
 function ledgerOf(db, env, S, st) { var t = env.now().date; return buildReport(db, env, S, [st], t, t)[0].ledger; }
 
@@ -564,18 +569,18 @@ var ACTIONS = {
   },
 
   bindStudent: function (db, env, ctx, p, S) {
-    // v1.5.0 起：學生只需選學年度、梯次並填學號（員工代號）＋綁定碼；姓名與領域直接以實習名單為準
-    var year = normYear(p.year), batch = normBatch(p.batch), id = str(p.studentId), code = str(p.bindCode).toUpperCase();
+    // v1.5.0 起：學生只需選學年度、梯次並填學號＋綁定碼；姓名與領域直接以實習名單為準
+    var year = normYear(p.year), batch = normBatch(p.batch), id = studentKey(year, batch, p.studentId), code = str(p.bindCode).toUpperCase();
     var needCode = S.REQUIRE_BIND_CODE !== 'N';
     if (!year || !batch) fail('請選擇實習學年度與梯次');
-    if (!id) fail('請填寫學號（員工代號）');
+    if (!id) fail('請填寫學號');
     if (needCode && !code) fail('請填寫綁定碼');
     if (findStudent(db, ctx.userId)) fail('此 LINE 帳號已綁定學生身分');
-    var cohorts = csvList(S.CURRENT_COHORTS), s = byId(db, 'students', id);
+    var cohorts = csvList(S.CURRENT_COHORTS), s = byId(db, 'students', id) || byId(db, 'students', str(p.studentId).replace(/\s/g, '')); // 後者：v1.6.0 前直接以 S1 建立的名單
     var extended = s && isDate(s.accessUntil) && REQ.today <= s.accessUntil;
     if (cohorts.length && cohorts.indexOf(year + '-' + batch) < 0 && !extended) fail('本系統目前只開放當梯實習生使用，' + year + ' 學年度第 ' + batch + ' 梯未開放');
     var mismatch = !s || s.active !== 'Y' || normYear(s.year) !== year || normBatch(s.batch) !== batch;
-    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、學號（員工代號）是否正確，或洽臨床教師');
+    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、學號是否正確，或洽臨床教師');
     if (needCode && str(s.bindCode).toUpperCase() !== code) fail('綁定碼錯誤');
     if (!isCurrentStudent(S, s, REQ.today)) fail('本系統目前只開放當梯實習生使用');
     if (s.lineUserId && s.lineUserId !== ctx.userId) fail('此學號已被其他 LINE 帳號綁定，請洽老師重設');
@@ -921,7 +926,7 @@ var ACTIONS = {
 
   saveStudent: function (db, env, ctx, p, S) {
     requireAdmin(db, ctx);
-    var x = p.student || {}, id = str(x.id);
+    var x = p.student || {}, id = p.isNew ? studentKey(normYear(x.year), normBatch(x.batch), x.id) : str(x.id);
     if (!id || !str(x.name)) fail('學號與姓名為必填');
     if ((x.startDate && !isDate(x.startDate)) || (x.endDate && !isDate(x.endDate)) || (x.accessUntil && !isDate(x.accessUntil))) fail('日期格式應為 yyyy-mm-dd');
     if (!normYear(x.year) || !normBatch(x.batch) || !str(x.domain)) fail('學年度、梯次、領域為必填');
@@ -929,7 +934,8 @@ var ACTIONS = {
     var exist = byId(db, 'students', id);
     if (p.isNew && exist) fail('學號 ' + id + ' 已存在');
     var rec = exist || { id: id, bindCode: randCode(6), lineUserId: '', lineName: '', active: 'Y' };
-    ['name', 'school', 'dept', 'unit', 'startDate', 'endDate', 'phone', 'note', 'domain', 'accessUntil'].forEach(function (k) { rec[k] = str(x[k]); });
+    ['name', 'school', 'startDate', 'endDate', 'phone', 'note', 'domain', 'accessUntil'].forEach(function (k) { rec[k] = str(x[k]); });
+    ['dept', 'unit'].forEach(function (k) { if (x[k] !== undefined) rec[k] = str(x[k]); }); // v1.6.0 起畫面不再填科系、單位；舊資料保留
     rec.year = normYear(x.year); rec.batch = normBatch(x.batch);
     if (x.active === 'Y' || x.active === 'N') rec.active = x.active;
     if (exist) db.update('students', rec); else db.insert('students', rec);
@@ -941,7 +947,7 @@ var ACTIONS = {
     var rows = p.rows || [], added = 0, updated = 0, errors = [], map = {};
     db.all('students').forEach(function (s) { map[s.id] = s; });
     rows.forEach(function (r, i) {
-      var id = str(r.id), name = str(r.name);
+      var id = studentKey(normYear(r.year), normBatch(r.batch), r.id), name = str(r.name);
       if (!id || !name) { errors.push('第 ' + (i + 1) + ' 列缺學號或姓名'); return; }
       if ((r.startDate && !isDate(str(r.startDate))) || (r.endDate && !isDate(str(r.endDate)))) { errors.push('第 ' + (i + 1) + ' 列日期格式錯誤'); return; }
       if (!normYear(r.year) || !normBatch(r.batch)) { errors.push('第 ' + (i + 1) + ' 列缺學年度或梯次'); return; }
@@ -1435,23 +1441,23 @@ function seedDemo() {
   db.insert('admins', { id: 'A3', name: '張組長', role: 'teacher', lineUserId: '', lineName: '', inviteCode: 'K7Q2M9XD', active: 'Y', createdAt: today + ' 08:00:00' });
   var start = addDays(today, -31), end = addDays(today, 30);
   // [學號, 姓名, 學校, 科系, 單位, 遲到機率]
-  var names = [['S001', '陳怡君', '臺北醫學大學', '護理學系', '內科病房', 0.12], ['S002', '林冠宇', '國立陽明交通大學', '醫學系', '急診部', 0.22], ['S003', '黃詩涵', '輔仁大學', '職能治療學系', '復健科', 0.04],
-    ['S004', '張家豪', '長庚大學', '物理治療學系', '復健科', 0.45], ['S005', '吳佩珊', '國立臺北護理健康大學', '護理系', '外科病房', 0.06], ['S006', '劉承恩', '中山醫學大學', '醫學檢驗生物技術學系', '檢驗科', 0.1], ['S007', '蔡欣妤', '臺北醫學大學', '藥學系', '藥劑部', 0]];
+  var names = [['115-1-S1', '陳怡君', '臺北醫學大學', '護理學系', '內科病房', 0.12], ['115-1-S2', '林冠宇', '國立陽明交通大學', '醫學系', '急診部', 0.22], ['115-1-S3', '黃詩涵', '輔仁大學', '職能治療學系', '復健科', 0.04],
+    ['115-1-S4', '張家豪', '長庚大學', '物理治療學系', '復健科', 0.45], ['115-1-S5', '吳佩珊', '國立臺北護理健康大學', '護理系', '外科病房', 0.06], ['115-1-S6', '劉承恩', '中山醫學大學', '醫學檢驗生物技術學系', '檢驗科', 0.1], ['115-1-S7', '蔡欣妤', '臺北醫學大學', '藥學系', '藥劑部', 0]];
   names.forEach(function (n, i) {
     db.insert('students', { id: n[0], name: n[1], school: n[2], dept: n[3], unit: n[4], startDate: i === 6 ? addDays(today, 1) : start, endDate: end, phone: '09' + (12345678 + i * 1111111), bindCode: randCode(6), lineUserId: i === 0 ? 'Udemo-student' : (i < 6 ? 'Ux' + i : ''), lineName: i === 0 ? '示範學生' : (i < 6 ? n[1] : ''), active: 'Y', note: '', year: '115', batch: '1', domain: i % 2 ? '小兒' : '生理', accessUntil: '' });
   });
-  db.insert('students', { id: 'S901', name: '鄭宇翔', school: '輔仁大學', dept: '職能治療學系', unit: '復健科', startDate: addDays(today, -160), endDate: addDays(today, -100), phone: '', bindCode: randCode(6), lineUserId: 'Uold1', lineName: '宇翔', active: 'Y', note: '', year: '114', batch: '3', domain: '生理', accessUntil: '' });
+  db.insert('students', { id: '114-3-S1', name: '鄭宇翔', school: '輔仁大學', dept: '職能治療學系', unit: '復健科', startDate: addDays(today, -160), endDate: addDays(today, -100), phone: '', bindCode: randCode(6), lineUserId: 'Uold1', lineName: '宇翔', active: 'Y', note: '', year: '114', batch: '3', domain: '生理', accessUntil: '' });
   function u(id, name, role, sid, days, status, note) { db.insert('users', { id: id, lineName: name, role: role, studentId: sid || '', status: status || '正常', firstSeen: addDays(today, -days) + ' 07:50:00', lastSeen: addDays(today, status ? -days + 2 : 0) + ' 07:5' + (days % 10) + ':00', note: note || '' }); }
   u('Udemo-teacher', '示範老師', '教師', '', 30); u('Uli', 'Li', '教師', '', 30);
   names.forEach(function (n, i) { if (i < 6) u(i ? 'Ux' + i : 'Udemo-student', i ? n[1] : '示範學生', '學生', n[0], 31 - i); });
-  u('Uold1', '宇翔', '學生', 'S901', 160);
+  u('Uold1', '宇翔', '學生', '114-3-S1', 160);
   u('Ustranger', '路人甲', '未綁定', '', 3);
   u('Ublocked', 'test123', '未綁定', '', 12, '已停用', '由 示範老師 停用');
   var f = { lat: 25.0961, lng: 121.5199 }, seq = 0;
   function rnd(i, d) { var x = Math.sin((i + 1) * 9301 + +d.slice(5, 7) * 49297 + +d.slice(8) * 233) * 10000; return x - Math.floor(x); }
   function add(sid, name, d, type, t, temp) { db.insert('attendance', { id: 'P' + (++seq), studentId: sid, name: name, date: d, type: type, time: t, lat: '', lng: '', accuracy: 15, distance: 80, source: 'LINE', note: '', createdAt: d + ' ' + t + ':00', temp: temp || '', voided: '' }); }
   var work = dateRange(start, addDays(today, -1)).filter(function (d) { var w = weekdayOf(d); return w > 0 && w < 6; });
-  var leaveDays = { S003: work.slice(-12, -9), S001: work.slice(-7, -6) };
+  var leaveDays = { '115-1-S3': work.slice(-12, -9), '115-1-S1': work.slice(-7, -6) };
   work.forEach(function (d) {
     names.forEach(function (n, i) {
       if (i === 6 || (leaveDays[n[0]] || []).indexOf(d) >= 0) return;
@@ -1468,15 +1474,15 @@ function seedDemo() {
   function leave(id, sid, name, d, period, st, en, type, reason, status, created, extra) {
     db.insert('leaves', Object.assign({ id: id, studentId: sid, name: name, date: d, period: period, startTime: st, endTime: en, leaveType: type, reason: reason, status: status, reviewer: status === '核准' ? '示範老師' : '', reviewNote: '', reviewedAt: status === '核准' ? created : '', createdAt: created, proofIds: '', proofNames: '', phoned: '' }, extra || {}));
   }
-  (leaveDays.S003 || []).forEach(function (d, k) { leave('LS3' + k, 'S003', '黃詩涵', d, '全天', '08:00', '17:00', '病假', '腸胃炎住院', '核准', addDays(d, k ? -k : 0) + ' 07:20:00', { phoned: 'Y' }); });
-  (leaveDays.S001 || []).forEach(function (d) { leave('LS1', 'S001', '陳怡君', d, '全天', '08:00', '17:00', '事假', '家中有事', '核准', addDays(d, -3) + ' 20:00:00'); });
-  leave('L1', 'S005', '吳佩珊', addDays(today, 2), '全天', '08:00', '17:00', '病假', '牙科手術', '待審核', today + ' 07:40:00');
-  leave('L2', 'S002', '林冠宇', today, '下午', '13:00', '17:00', '事假', '家人急診', '待審核', today + ' 08:52:00', { phoned: 'Y' });
-  leave('L3', 'S006', '劉承恩', addDays(today, 6), '上午', '08:00', '12:00', '公假', '學校實習座談', '待審核', today + ' 07:55:00');
+  (leaveDays['115-1-S3'] || []).forEach(function (d, k) { leave('LS3' + k, '115-1-S3', '黃詩涵', d, '全天', '08:00', '17:00', '病假', '腸胃炎住院', '核准', addDays(d, k ? -k : 0) + ' 07:20:00', { phoned: 'Y' }); });
+  (leaveDays['115-1-S1'] || []).forEach(function (d) { leave('LS1', '115-1-S1', '陳怡君', d, '全天', '08:00', '17:00', '事假', '家中有事', '核准', addDays(d, -3) + ' 20:00:00'); });
+  leave('L1', '115-1-S5', '吳佩珊', addDays(today, 2), '全天', '08:00', '17:00', '病假', '牙科手術', '待審核', today + ' 07:40:00');
+  leave('L2', '115-1-S2', '林冠宇', today, '下午', '13:00', '17:00', '事假', '家人急診', '待審核', today + ' 08:52:00', { phoned: 'Y' });
+  leave('L3', '115-1-S6', '劉承恩', addDays(today, 6), '上午', '08:00', '12:00', '公假', '學校實習座談', '待審核', today + ' 07:55:00');
   if (work.length > 3) {
     var md = work[work.length - 3];
-    db.insert('reports', { id: 'R1', studentId: 'S005', name: '吳佩珊', date: md, kind: '忘記簽退', inTime: '', outTime: '17:10', reason: '交班完急著趕車忘記簽退', status: '待處理', decidedIn: '', decidedOut: '', decidedBy: '', note: '', decidedAt: '', createdAt: addDays(md, 1) + ' 08:05:00' });
-    db.data.attendance = db.data.attendance.filter(function (a) { return !(a.studentId === 'S005' && a.date === md && a.type === 'OUT'); });
+    db.insert('reports', { id: 'R1', studentId: '115-1-S5', name: '吳佩珊', date: md, kind: '忘記簽退', inTime: '', outTime: '17:10', reason: '交班完急著趕車忘記簽退', status: '待處理', decidedIn: '', decidedOut: '', decidedBy: '', note: '', decidedAt: '', createdAt: addDays(md, 1) + ' 08:05:00' });
+    db.data.attendance = db.data.attendance.filter(function (a) { return !(a.studentId === '115-1-S5' && a.date === md && a.type === 'OUT'); });
   }
   seedResources(db, today);
   return db.data;
@@ -1586,10 +1592,10 @@ function bindView() {
   var c = ME.config;
   if (ME.blocked) return '<div class="card"><h2>⛔ 目前無法使用</h2><p>' + esc(ME.blocked) + '</p></div>';
   var o = bindOptions(c), opt = function (list, sel, unit) { return '<option value="">請選擇</option>' + list.map(function (v) { return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(unit(v)) + '</option>'; }).join(''); };
-  return '<div class="card"><h2>👋 首次登入：實習生身分確認</h2><p class="muted small">本系統僅開放<b>當梯實習生</b>使用。選擇學年度、梯次並填入學號（員工代號）' + (c.requireBindCode ? '與綁定碼' : '') + '，核對實習名單無誤後，這個 LINE 帳號就是你的打卡身分。</p>' +
+  return '<div class="card"><h2>👋 首次登入：實習生身分確認</h2><p class="muted small">本系統僅開放<b>當梯實習生</b>使用。選擇學年度、梯次並填入學號' + (c.requireBindCode ? '與綁定碼' : '') + '，核對實習名單無誤後，這個 LINE 帳號就是你的打卡身分。</p>' +
     '<div class="grid2"><div><label class="f">實習學年度</label><select class="in" id="bY">' + opt(o.years, o.year, function (v) { return v + ' 學年度'; }) + '</select></div>' +
     '<div><label class="f">梯次</label><select class="in" id="bB">' + opt(o.batches, o.batch, function (v) { return '第 ' + v + ' 梯'; }) + '</select></div></div>' +
-    '<label class="f">學號（員工代號）</label><input class="in" id="bId" autocomplete="off">' +
+    '<label class="f">學號</label><input class="in" id="bId" autocomplete="off" placeholder="例如 S1" style="text-transform:uppercase">' +
     (c.requireBindCode ? '<label class="f">綁定碼（由臨床教師提供）</label><input class="in" id="bCode" autocomplete="off" placeholder="6 碼英數" style="text-transform:uppercase">' : '') +
     '<button class="btn block" id="bGo" style="margin-top:16px">確認並登入</button>' +
     '<p class="small muted" style="margin:10px 0 0">資料不符或非當梯實習生將無法使用。如有問題請洽臨床教師。</p>' + (DEMO ? demoBindHint() : '') + '</div>';
@@ -1603,8 +1609,8 @@ function bindOptions(c) {
   return { years: Object.keys(years).sort(function (a, b) { return b - a; }), batches: batches, year: one[0] || '', batch: one[1] || '' };
 }
 function demoBindHint() {
-  var st = demoDb().data.students.filter(function (x) { return x.id === 'S007'; })[0];
-  return st && !st.lineUserId ? '<p class="hint" style="margin-top:10px">展示用名單資料：學年度 ' + st.year + '、梯次 ' + st.batch + '、學號 ' + st.id + '、綁定碼 ' + st.bindCode + '</p>' : '';
+  var st = demoDb().data.students.filter(function (x) { return x.id === '115-1-S7'; })[0];
+  return st && !st.lineUserId ? '<p class="hint" style="margin-top:10px">展示用名單資料：學年度 ' + st.year + '、梯次 ' + st.batch + '、學號 ' + st.id.split('-').pop() + '、綁定碼 ' + st.bindCode + '</p>' : '';
 }
 function wireBind() {
   if (!$('#bGo')) return;
