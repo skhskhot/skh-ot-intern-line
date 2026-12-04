@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.4.0 -->
+<!-- v1.5.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>學生專區｜新光醫院職能治療實習</title>
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://api.line.me">
-<script src="config.js?v=1.4.0"></script>
+<script src="config.js?v=1.5.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>/* v1.3.0 白底明亮配色・手機優先
  * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
@@ -212,7 +212,7 @@ body.ro .wr{display:none!important}.roonly{display:none}body.ro .roonly{display:
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.4.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.5.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -234,7 +234,7 @@ var DEFAULT_SETTINGS = [
   ['PROGRAM_NAME', '職能治療實習', '實習計畫名稱（顯示用）'],
   ['CURRENT_COHORTS', '115-1', '當梯（學年度-梯次），只有這些梯次的學生能使用；多梯同時進行以逗號分隔，例如 115-1,115-2'],
   ['DOMAINS', '生理,小兒', '實習領域，以逗號分隔'],
-  ['REQUIRE_BIND_CODE', 'Y', '初次登入是否需要綁定碼（Y = 需要，較安全；N = 只核對學年度、梯次、領域、學號、姓名）'],
+  ['REQUIRE_BIND_CODE', 'Y', '初次登入是否需要綁定碼（Y = 需要，較安全；N = 只核對學年度、梯次、學號）'],
   ['GEOFENCES', '25.0961,121.5199,300', '打卡範圍：緯度,經度,半徑(公尺)；多個範圍以 ; 分隔。請以 Google 地圖核對座標'],
   ['MAX_ACCURACY_M', '200', '手機定位誤差超過此值(公尺)即拒絕打卡'],
   ['WORK_START', '08:00', '每日報到時間'],
@@ -564,17 +564,18 @@ var ACTIONS = {
   },
 
   bindStudent: function (db, env, ctx, p, S) {
-    var year = normYear(p.year), batch = normBatch(p.batch), domain = str(p.domain), id = str(p.studentId), name = str(p.name).replace(/\s/g, ''), code = str(p.bindCode).toUpperCase();
+    // v1.5.0 起：學生只需選學年度、梯次並填學號（員工代號）＋綁定碼；姓名與領域直接以實習名單為準
+    var year = normYear(p.year), batch = normBatch(p.batch), id = str(p.studentId), code = str(p.bindCode).toUpperCase();
     var needCode = S.REQUIRE_BIND_CODE !== 'N';
-    if (!year || !batch || !domain) fail('請填寫實習學年度、梯次與領域');
-    if (!id || !name) fail('請填寫學號與姓名');
+    if (!year || !batch) fail('請選擇實習學年度與梯次');
+    if (!id) fail('請填寫學號（員工代號）');
     if (needCode && !code) fail('請填寫綁定碼');
     if (findStudent(db, ctx.userId)) fail('此 LINE 帳號已綁定學生身分');
     var cohorts = csvList(S.CURRENT_COHORTS), s = byId(db, 'students', id);
     var extended = s && isDate(s.accessUntil) && REQ.today <= s.accessUntil;
     if (cohorts.length && cohorts.indexOf(year + '-' + batch) < 0 && !extended) fail('本系統目前只開放當梯實習生使用，' + year + ' 學年度第 ' + batch + ' 梯未開放');
-    var mismatch = !s || s.active !== 'Y' || str(s.name).replace(/\s/g, '') !== name || normYear(s.year) !== year || normBatch(s.batch) !== batch || str(s.domain) !== domain;
-    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、領域、學號、姓名是否正確，或洽臨床教師');
+    var mismatch = !s || s.active !== 'Y' || normYear(s.year) !== year || normBatch(s.batch) !== batch;
+    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、學號（員工代號）是否正確，或洽臨床教師');
     if (needCode && str(s.bindCode).toUpperCase() !== code) fail('綁定碼錯誤');
     if (!isCurrentStudent(S, s, REQ.today)) fail('本系統目前只開放當梯實習生使用');
     if (s.lineUserId && s.lineUserId !== ctx.userId) fail('此學號已被其他 LINE 帳號綁定，請洽老師重設');
@@ -1584,30 +1585,33 @@ function wireCommon() {
 function bindView() {
   var c = ME.config;
   if (ME.blocked) return '<div class="card"><h2>⛔ 目前無法使用</h2><p>' + esc(ME.blocked) + '</p></div>';
-  var years = {}, batches = {};
-  c.cohorts.forEach(function (k) { var p = k.split('-'); years[p[0]] = 1; batches[p[1]] = 1; });
-  var yv = Object.keys(years).length === 1 ? Object.keys(years)[0] : '';
-  return '<div class="card"><h2>👋 首次登入：實習生身分確認</h2><p class="muted small">本系統僅開放<b>當梯實習生</b>使用。請依實習名單填寫以下資料，核對無誤後，這個 LINE 帳號就是你的打卡身分。</p>' +
-    '<div class="grid2"><div><label class="f">實習學年度</label><input class="in" id="bY" inputmode="numeric" placeholder="例如 ' + esc(yv || '115') + '"></div>' +
-    '<div><label class="f">梯次</label><input class="in" id="bB" inputmode="numeric" placeholder="例如 1"></div></div>' +
-    '<label class="f">領域</label><div class="seg" id="bD">' + c.domains.map(function (d) { return '<button data-v="' + esc(d) + '">' + esc(d) + '</button>'; }).join('') + '</div>' +
-    '<div class="grid2"><div><label class="f">學號</label><input class="in" id="bId" autocomplete="off"></div><div><label class="f">姓名</label><input class="in" id="bN" autocomplete="off"></div></div>' +
+  var o = bindOptions(c), opt = function (list, sel, unit) { return '<option value="">請選擇</option>' + list.map(function (v) { return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(unit(v)) + '</option>'; }).join(''); };
+  return '<div class="card"><h2>👋 首次登入：實習生身分確認</h2><p class="muted small">本系統僅開放<b>當梯實習生</b>使用。選擇學年度、梯次並填入學號（員工代號）' + (c.requireBindCode ? '與綁定碼' : '') + '，核對實習名單無誤後，這個 LINE 帳號就是你的打卡身分。</p>' +
+    '<div class="grid2"><div><label class="f">實習學年度</label><select class="in" id="bY">' + opt(o.years, o.year, function (v) { return v + ' 學年度'; }) + '</select></div>' +
+    '<div><label class="f">梯次</label><select class="in" id="bB">' + opt(o.batches, o.batch, function (v) { return '第 ' + v + ' 梯'; }) + '</select></div></div>' +
+    '<label class="f">學號（員工代號）</label><input class="in" id="bId" autocomplete="off">' +
     (c.requireBindCode ? '<label class="f">綁定碼（由臨床教師提供）</label><input class="in" id="bCode" autocomplete="off" placeholder="6 碼英數" style="text-transform:uppercase">' : '') +
     '<button class="btn block" id="bGo" style="margin-top:16px">確認並登入</button>' +
     '<p class="small muted" style="margin:10px 0 0">資料不符或非當梯實習生將無法使用。如有問題請洽臨床教師。</p>' + (DEMO ? demoBindHint() : '') + '</div>';
 }
-var BIND_DOMAIN = '';
+/** 學年度、梯次選單：梯次固定 1–3；學年度含當梯設定的年度與今年前後一年；只開放一個梯次時自動帶入 */
+function bindOptions(c) {
+  var d = (ME.now && ME.now.date) || '', y = +d.slice(0, 4), m = +d.slice(5, 7), years = {}, batches = ['1', '2', '3'];
+  if (y) { var ay = (m >= 8 ? y : y - 1) - 1911; [ay - 1, ay, ay + 1].forEach(function (v) { years[v] = 1; }); }
+  (c.cohorts || []).forEach(function (k) { var p = String(k).split('-'); if (p[0]) years[p[0]] = 1; if (p[1] && batches.indexOf(p[1]) < 0) batches.push(p[1]); });
+  var one = (c.cohorts || []).length === 1 ? String(c.cohorts[0]).split('-') : [];
+  return { years: Object.keys(years).sort(function (a, b) { return b - a; }), batches: batches, year: one[0] || '', batch: one[1] || '' };
+}
 function demoBindHint() {
   var st = demoDb().data.students.filter(function (x) { return x.id === 'S007'; })[0];
-  return st && !st.lineUserId ? '<p class="hint" style="margin-top:10px">展示用名單資料：學年度 ' + st.year + '、梯次 ' + st.batch + '、領域 ' + st.domain + '、學號 ' + st.id + '、姓名 ' + st.name + '、綁定碼 ' + st.bindCode + '</p>' : '';
+  return st && !st.lineUserId ? '<p class="hint" style="margin-top:10px">展示用名單資料：學年度 ' + st.year + '、梯次 ' + st.batch + '、學號 ' + st.id + '、綁定碼 ' + st.bindCode + '</p>' : '';
 }
 function wireBind() {
   if (!$('#bGo')) return;
-  $$('#bD button').forEach(function (b) { b.onclick = function () { BIND_DOMAIN = b.dataset.v; $$('#bD button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
   $('#bGo').onclick = function () {
     busy($('#bGo'), async function () {
-      if (!BIND_DOMAIN) throw new Error('請選擇領域');
-      var r = await api('bindStudent', { year: $('#bY').value, batch: $('#bB').value, domain: BIND_DOMAIN, studentId: $('#bId').value, name: $('#bN').value, bindCode: $('#bCode') ? $('#bCode').value : '' });
+      if (!$('#bY').value || !$('#bB').value) throw new Error('請選擇學年度與梯次');
+      var r = await api('bindStudent', { year: $('#bY').value, batch: $('#bB').value, studentId: $('#bId').value, bindCode: $('#bCode') ? $('#bCode').value : '' });
       toast('歡迎 ' + r.name + '，登入成功', 'ok'); await reloadMe(); render();
     }).catch(function () { });
   };

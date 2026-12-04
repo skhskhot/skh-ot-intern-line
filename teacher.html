@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.4.0 -->
+<!-- v1.5.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>教師專區｜新光醫院職能治療實習</title>
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://api.line.me">
-<script src="config.js?v=1.4.0"></script>
+<script src="config.js?v=1.5.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>/* v1.3.0 白底明亮配色・手機優先
  * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
@@ -204,7 +204,7 @@ tr.lv-stop td{background:#fff6f5} tr.lv-warn td{background:#fffaf0}
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.4.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.5.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -226,7 +226,7 @@ var DEFAULT_SETTINGS = [
   ['PROGRAM_NAME', '職能治療實習', '實習計畫名稱（顯示用）'],
   ['CURRENT_COHORTS', '115-1', '當梯（學年度-梯次），只有這些梯次的學生能使用；多梯同時進行以逗號分隔，例如 115-1,115-2'],
   ['DOMAINS', '生理,小兒', '實習領域，以逗號分隔'],
-  ['REQUIRE_BIND_CODE', 'Y', '初次登入是否需要綁定碼（Y = 需要，較安全；N = 只核對學年度、梯次、領域、學號、姓名）'],
+  ['REQUIRE_BIND_CODE', 'Y', '初次登入是否需要綁定碼（Y = 需要，較安全；N = 只核對學年度、梯次、學號）'],
   ['GEOFENCES', '25.0961,121.5199,300', '打卡範圍：緯度,經度,半徑(公尺)；多個範圍以 ; 分隔。請以 Google 地圖核對座標'],
   ['MAX_ACCURACY_M', '200', '手機定位誤差超過此值(公尺)即拒絕打卡'],
   ['WORK_START', '08:00', '每日報到時間'],
@@ -556,17 +556,18 @@ var ACTIONS = {
   },
 
   bindStudent: function (db, env, ctx, p, S) {
-    var year = normYear(p.year), batch = normBatch(p.batch), domain = str(p.domain), id = str(p.studentId), name = str(p.name).replace(/\s/g, ''), code = str(p.bindCode).toUpperCase();
+    // v1.5.0 起：學生只需選學年度、梯次並填學號（員工代號）＋綁定碼；姓名與領域直接以實習名單為準
+    var year = normYear(p.year), batch = normBatch(p.batch), id = str(p.studentId), code = str(p.bindCode).toUpperCase();
     var needCode = S.REQUIRE_BIND_CODE !== 'N';
-    if (!year || !batch || !domain) fail('請填寫實習學年度、梯次與領域');
-    if (!id || !name) fail('請填寫學號與姓名');
+    if (!year || !batch) fail('請選擇實習學年度與梯次');
+    if (!id) fail('請填寫學號（員工代號）');
     if (needCode && !code) fail('請填寫綁定碼');
     if (findStudent(db, ctx.userId)) fail('此 LINE 帳號已綁定學生身分');
     var cohorts = csvList(S.CURRENT_COHORTS), s = byId(db, 'students', id);
     var extended = s && isDate(s.accessUntil) && REQ.today <= s.accessUntil;
     if (cohorts.length && cohorts.indexOf(year + '-' + batch) < 0 && !extended) fail('本系統目前只開放當梯實習生使用，' + year + ' 學年度第 ' + batch + ' 梯未開放');
-    var mismatch = !s || s.active !== 'Y' || str(s.name).replace(/\s/g, '') !== name || normYear(s.year) !== year || normBatch(s.batch) !== batch || str(s.domain) !== domain;
-    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、領域、學號、姓名是否正確，或洽臨床教師');
+    var mismatch = !s || s.active !== 'Y' || normYear(s.year) !== year || normBatch(s.batch) !== batch;
+    if (mismatch) fail('資料與實習名單不符，請確認學年度、梯次、學號（員工代號）是否正確，或洽臨床教師');
     if (needCode && str(s.bindCode).toUpperCase() !== code) fail('綁定碼錯誤');
     if (!isCurrentStudent(S, s, REQ.today)) fail('本系統目前只開放當梯實習生使用');
     if (s.lineUserId && s.lineUserId !== ctx.userId) fail('此學號已被其他 LINE 帳號綁定，請洽老師重設');
