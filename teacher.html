@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.8.0 -->
+<!-- v1.9.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>教師專區｜新光醫院職能治療實習</title>
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://api.line.me">
-<script src="config.js?v=1.8.0"></script>
+<script src="config.js?v=1.9.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>/* v1.3.0 白底明亮配色・手機優先
  * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
@@ -179,6 +179,12 @@ details.card summary{cursor:pointer;font-weight:700;min-height:28px}
 .vbar{height:8px;background:#eef2f7;border-radius:4px;overflow:hidden}.vbar i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .4s}
 .vframe{position:relative;padding-top:56.25%;background:#111;border-radius:12px;overflow:hidden}.vframe>*,.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vsim{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(150deg,#34495e,#1d2b38);padding:10px}
+/* v1.9.0：背景更新提示（畫面先顯示上次的資料，右上角顯示「更新中」） */
+#rcInd{position:fixed;top:10px;right:10px;z-index:60;display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.95);color:var(--pri);font-size:12.5px;font-weight:700;box-shadow:0 2px 10px rgba(20,40,60,.18);opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}
+#rcInd.show{opacity:1;transform:none}
+#rcInd.off{color:#8a5a00;background:#fff7e6}
+#rcInd i{width:11px;height:11px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rcspin .8s linear infinite}
+@keyframes rcspin{to{transform:rotate(360deg)}}
 
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .filters input.in,.filters select.in{width:auto;padding:7px 10px}
@@ -209,7 +215,7 @@ tr.lv-stop td{background:#fff6f5} tr.lv-warn td{background:#fffaf0}
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.8.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.9.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -1260,30 +1266,253 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 async function initAuth(role) {
   if (DEMO) {
     App.ctx = role === 'teacher' ? { userId: 'Udemo-teacher', lineName: '示範老師' } : { userId: 'Udemo-student', lineName: '示範學生' };
+    cacheInit(role, '');
     return;
   }
   if (typeof liff === 'undefined') throw new Error('無法載入 LINE LIFF SDK，請確認網路連線');
   await liff.init({ liffId: role === 'teacher' ? CFG.TEACHER_LIFF_ID : CFG.STUDENT_LIFF_ID });
-  if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); await new Promise(function () {}); }
+  if (!liff.isLoggedIn()) { cacheClear(true); liff.login({ redirectUri: location.href }); await new Promise(function () {}); }
   App.idToken = liff.getIDToken();
   if (!App.idToken) throw new Error('取不到 LINE 身分，請確認 LIFF 已開啟 openid 權限');
+  var tok = null; try { tok = liff.getDecodedIDToken(); } catch (e) { }
+  cacheInit(role, tok && tok.sub || '');
 }
 
-async function api(action, params) {
+/** 直接向後端送出（不經快取） */
+async function apiFetch(action, params) {
   if (DEMO) {
-    await sleep(120 + Math.random() * 120);
+    await sleep(RC.demoDelay ? RC.demoDelay : 120 + Math.random() * 120);
     var r = handleAction(demoDb(), demoEnv(), App.ctx, action, JSON.parse(JSON.stringify(params || {})));
-    if (!r.ok) throw new Error(r.error);
+    if (!r.ok) throw apiError(r.error);
     return JSON.parse(JSON.stringify(r.data === undefined ? null : r.data));
   }
   var res = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, params: params || {}, idToken: App.idToken }) });
   if (!res.ok) throw new Error('連線失敗（' + res.status + '）');
   var j = await res.json();
   if (!j.ok) {
-    if (/登入已過期/.test(j.error) && typeof liff !== 'undefined') { liff.logout(); liff.login({ redirectUri: location.href }); }
-    throw new Error(j.error);
+    if (/登入已過期/.test(j.error) && typeof liff !== 'undefined') { cacheClear(true); liff.logout(); liff.login({ redirectUri: location.href }); }
+    throw apiError(j.error);
   }
   return j.data;
+}
+/** 後端回覆的錯誤（例如沒有權限），和連不上網路分開處理 */
+function apiError(msg) { var e = new Error(msg); e.server = true; return e; }
+
+/**
+ * 呼叫後端。v1.9.0 起，查看類的動作（RC.READ）會先用手機裡暫存的上次結果立即顯示，
+ * 同時在背景向後端取最新資料；有變動時自動重畫畫面（右上角顯示「更新中」）。
+ * 打卡、請假等寫入動作一律直接送後端，成功後清掉暫存，之後的畫面一定是最新資料。
+ * opt.fresh：一定要最新資料（例如匯出 Excel）。開著對話框時也一律取最新資料。
+ */
+async function api(action, params, opt) {
+  params = params || {};
+  if (!RC.on || RC.READ.indexOf(action) < 0) {
+    var w = RC.on && WRITE_ACTIONS.indexOf(action) >= 0;
+    if (w) { RC.writing++; cacheBump(); }
+    try { return await apiFetch(action, params); }
+    finally { if (w) { RC.writing--; cacheAfterWrite(action); } }
+  }
+  var k = cacheKey(action, params), e = cacheGet(k);
+  var fresh = (opt && opt.fresh) || !!document.querySelector('.modal-bg');
+  if (e && !fresh) {
+    if (!cacheFresh(e)) cacheRevalidate(k, action, params, true);
+    return cacheAdapt(action, JSON.parse(e.raw), e);
+  }
+  return JSON.parse(await cacheFetch(k, action, params));
+}
+
+/* ---------------- v1.9.0：手機本機快取（先顯示上次資料，背景更新） ----------------
+ * - 只暫存「查看」類的結果；打卡、請假等寫入動作不暫存，送出後清掉全部暫存。
+ * - 暫存依「網頁版本＋LINE 帳號」分開：改版或換 LINE 帳號時，舊的暫存在開啟時自動刪除；登入過期時也全部清除。
+ * - 後端版本（me 的 config.version）改變時也全部清除。
+ * - 存在 localStorage（關掉 LINE 再開仍在），14 天沒用到的自動刪除。展示版只在網址加 ?cache=1 時啟用，且只存在記憶體。 */
+var RC = {
+  on: false, persist: false, prefix: '', uid: '', mem: {}, gen: 0, inflight: {}, served: {}, pending: 0, writing: 0,
+  freshMs: 20000, maxAgeMs: 14 * 864e5, maxEntry: 1500000, demoDelay: 0, timer: null, retry: 0,
+  READ: ['me', 'studentView', 'myRecords', 'myPunchReports', 'myLeaves', 'listResources', 'listVideos', 'listStudents',
+    'pendingCounts', 'report', 'listPunchReports', 'listLeaves', 'listMakeups', 'videoStats']
+};
+var RC_ROOT = 'otc|';
+function cacheInit(role, sub) {
+  var q = location.search;
+  RC.on = DEMO ? /[?&]cache=1/.test(q) : !!sub;
+  RC.persist = !DEMO && RC.on && cacheStorageOk();
+  RC.demoDelay = DEMO ? +((q.match(/[?&]slow=(\d+)/) || [])[1] || 0) : 0;
+  RC.uid = sub; RC.mem = {}; RC.inflight = {}; RC.served = {};
+  RC.prefix = RC_ROOT + APP_VERSION + '|' + sub + '|';
+  if (!RC.persist) return;
+  /* 刪除舊版本、別的 LINE 帳號、或太久沒用的暫存 */
+  try {
+    var now = Date.now(), drop = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i); if (!key || key.indexOf(RC_ROOT) !== 0) continue;
+      if (key.indexOf(RC.prefix) !== 0) { drop.push(key); continue; }
+      var t = +(localStorage.getItem(key) || '').slice(0, 13); if (!t || now - t > RC.maxAgeMs) drop.push(key);
+    }
+    drop.forEach(function (key) { localStorage.removeItem(key); });
+  } catch (e) { }
+}
+/** 這次開啟後才向後端取得、而且未滿 20 秒：不必再問後端。上次開啟時存的，一律在背景更新 */
+function cacheFresh(e) { return !e.old && Date.now() - e.t <= RC.freshMs; }
+function cacheStorageOk() { try { localStorage.setItem(RC_ROOT + 't', '1'); localStorage.removeItem(RC_ROOT + 't'); return true; } catch (e) { return false; } }
+function cacheKey(action, params) { return RC.prefix + (DEMO ? App.ctx.userId + '|' : '') + action + '|' + JSON.stringify(params); }
+/** 暫存格式：13 位數時間 + '|' + 台北日期 + '|' + JSON */
+function cacheGet(k) {
+  var e = RC.mem[k];
+  if (!e && RC.persist) {
+    try { var s = localStorage.getItem(k); if (s) { e = { t: +s.slice(0, 13), d: s.slice(14, 24), raw: s.slice(25), old: true }; RC.mem[k] = e; } } catch (x) { }
+  }
+  return e || null;
+}
+function cacheSet(k, raw) {
+  var e = { t: Date.now(), d: todayTW(), raw: raw }; RC.mem[k] = e;
+  if (!RC.persist || raw.length > RC.maxEntry) return;
+  var s = e.t + '|' + e.d + '|' + raw;
+  try { localStorage.setItem(k, s); } catch (x) {
+    /* 空間不足：刪掉最舊的一半再試一次 */
+    try {
+      var mine = [];
+      for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf(RC_ROOT) === 0) mine.push([+(localStorage.getItem(key) || '').slice(0, 13) || 0, key]); }
+      mine.sort(function (a, b) { return a[0] - b[0]; }).slice(0, Math.ceil(mine.length / 2)).forEach(function (m) { localStorage.removeItem(m[1]); });
+      localStorage.setItem(k, s);
+    } catch (y) { }
+  }
+}
+function cacheDrop(test) {
+  Object.keys(RC.mem).forEach(function (k) { if (test(k)) delete RC.mem[k]; });
+  if (!RC.persist) return;
+  try {
+    var drop = [];
+    for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf(RC.prefix) === 0 && test(key)) drop.push(key); }
+    drop.forEach(function (key) { localStorage.removeItem(key); });
+  } catch (e) { }
+}
+/** 清除暫存。all 為 true 時連其他帳號、其他版本的也刪（登出、登入過期） */
+function cacheClear(all) {
+  cacheBump(); RC.mem = {};
+  try {
+    var drop = [];
+    for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf(all ? RC_ROOT : RC.prefix || RC_ROOT) === 0) drop.push(key); }
+    drop.forEach(function (key) { localStorage.removeItem(key); });
+  } catch (e) { }
+}
+/** 有寫入時：進行中的背景更新作廢（避免舊資料蓋回來） */
+function cacheBump() { RC.gen++; RC.inflight = {}; RC.served = {}; }
+function cacheAction(k) { return k.slice(RC.prefix.length).split('|').slice(DEMO ? 1 : 0)[0]; }
+function cacheAfterWrite(action) {
+  cacheBump();
+  if (action === 'videoOpened' || action === 'videoProgress') {
+    /* 看影片時每 15 秒回報一次：只清影片相關，其餘保留；me（未看完數）改為需要更新 */
+    cacheDrop(function (k) { var a = cacheAction(k); return a === 'listVideos' || a === 'videoStats'; });
+    Object.keys(RC.mem).forEach(function (k) { if (cacheAction(k) === 'me') RC.mem[k].t = 0; });
+    return;
+  }
+  cacheDrop(function () { return true; });
+  /* 其他分頁的暫存也清掉了：稍後在背景重新預先載入 */
+  clearTimeout(RC.pre); if (App.prefetch) RC.pre = setTimeout(function () { try { App.prefetch(); } catch (e) { } }, 300);
+}
+/** 寫入後頁面自己已經有最新資料時（例如打卡回傳今日打卡），直接存回暫存 */
+function cachePut(action, params, data) { if (RC.on) cacheSet(cacheKey(action, params || {}), JSON.stringify(data)); }
+
+/** 向後端取資料並存入暫存；同一筆同時只送一次。回傳 JSON 字串 */
+function cacheFetch(k, action, params) {
+  if (RC.inflight[k]) return RC.inflight[k];
+  var gen = RC.gen;
+  var p = apiFetch(action, params).then(function (data) {
+    var raw = JSON.stringify(data === undefined ? null : data);
+    if (gen === RC.gen) cacheSet(k, raw);
+    return raw;
+  });
+  RC.inflight[k] = p;
+  var done = function () { if (RC.inflight[k] === p) delete RC.inflight[k]; };
+  p.then(done, done);
+  return p;
+}
+/** 背景更新：shown 為 true 代表畫面正顯示舊資料，更新後有變動要重畫 */
+function cacheRevalidate(k, action, params, shown) {
+  if (shown) RC.served[k] = 1;
+  var running = !!RC.inflight[k], gen = RC.gen, old = cacheGet(k), oldSig = old ? cacheSig(action, old.raw) : '';
+  if (running && !shown) return;
+  if (shown) { RC.pending++; cacheIndicator(); }
+  var p = cacheFetch(k, action, params);
+  p.then(function (raw) {
+    if (gen !== RC.gen) return;
+    if (action === 'me' && old && cacheVer(old.raw) !== cacheVer(raw)) { cacheClear(false); cacheSet(k, raw); RC.served[k] = 1; }
+    if (RC.served[k] && cacheSig(action, raw) !== oldSig) cacheChanged();
+  }, function (err) {
+    if (gen !== RC.gen) return;
+    if (err && err.server) { cacheDrop(function (x) { return x === k; }); if (RC.served[k]) cacheChanged(); }
+    else if (shown) cacheIndicator('offline');
+  }).then(function () { if (shown) { RC.pending--; cacheIndicator(); } });
+}
+function cacheVer(raw) { try { return (JSON.parse(raw).config || {}).version || ''; } catch (e) { return ''; } }
+/** 比較新舊資料是否不同（me 的 now 是伺服器時間，每次都不同，不算） */
+function cacheSig(action, raw) {
+  if (action !== 'me' && action !== 'studentView') return raw;
+  try { var o = JSON.parse(raw); delete o.now; return JSON.stringify(o); } catch (e) { return raw; }
+}
+/** 暫存是前一天存的：今日打卡一定還沒有，先清空；伺服器時間改用手機時間（背景更新後會換成正確資料） */
+function cacheAdapt(action, data, e) {
+  if ((action === 'me' || action === 'studentView') && data && e.d !== todayTW()) {
+    if (data.todayPunches) data.todayPunches = [];
+    if (data.now) data.now = demoEnv().now();
+  }
+  return data;
+}
+/** 預先載入其他分頁會用到的資料（背景、一次兩筆，不影響目前畫面） */
+function cachePrefetch(calls) {
+  if (!RC.on || !calls.length) return;
+  var gen = RC.gen, list = calls.slice();
+  function next() {
+    if (gen !== RC.gen || !list.length) return;
+    var c = list.shift(), params = c[1] || {}, k = cacheKey(c[0], params), e = cacheGet(k);
+    if (e && cacheFresh(e)) return next();
+    var p = RC.inflight[k] || cacheFetch(k, c[0], params);
+    p.then(next, next);
+  }
+  setTimeout(function () { next(); next(); }, 400);
+}
+/** 背景更新有變動：等使用者沒有在輸入、沒有開對話框時重畫目前畫面（保留捲動位置） */
+function cacheChanged() {
+  clearTimeout(RC.timer); RC.retry = 0;
+  RC.timer = setTimeout(cacheApply, 250);
+}
+function cacheApply() {
+  if (!App.onFresh) return;
+  if (!cacheCanRedraw()) { if (++RC.retry < 30 && !formDirty()) RC.timer = setTimeout(cacheApply, 1500); return; }
+  var y = window.scrollY;
+  Promise.resolve(App.onFresh()).then(function () { window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 0); }, function (e) {
+    /* 重畫時後端拒絕（例如帳號被停用）：重新開啟，交給正常流程顯示錯誤 */
+    if (e && e.server) location.reload();
+  });
+}
+function cacheCanRedraw() {
+  var a = document.activeElement;
+  if (document.querySelector('.modal-bg') || RC.writing) return false;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+  if (App.holdRefresh && App.holdRefresh()) return false;
+  return !formDirty();
+}
+/** 畫面上的表單是否被使用者改過（改過就不自動重畫，以免蓋掉正在填的內容） */
+function formDirty() {
+  return $$('#main input, #main textarea, #main select').some(function (el) {
+    if (el.type === 'file') return el.files && el.files.length > 0;
+    if (el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
+    if (el.tagName === 'SELECT') {
+      var cur = el.options[el.selectedIndex]; if (!cur) return false;
+      var hasDef = Array.prototype.some.call(el.options, function (o) { return o.defaultSelected; });
+      return hasDef ? !cur.defaultSelected : el.selectedIndex !== 0;
+    }
+    return el.value !== el.defaultValue;
+  });
+}
+/** 右上角小提示：更新中／無法更新 */
+function cacheIndicator(state) {
+  var el = document.getElementById('rcInd');
+  if (!el) { el = document.createElement('div'); el.id = 'rcInd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  if (state === 'offline') { el.className = 'show off'; el.textContent = '⚠ 無法連線，顯示上次的資料'; clearTimeout(el._t); el._t = setTimeout(function () { el.className = ''; }, 3500); return; }
+  if (RC.pending > 0) { clearTimeout(el._t); el.className = 'show'; el.innerHTML = '<i></i>更新中'; }
+  else if (el.className === 'show') el.className = '';
 }
 
 /* ---------------- 專區切換與網址參數 ---------------- */
@@ -1792,8 +2021,19 @@ var TABS = [['today', '今日'], ['report', '出缺勤'], ['reports', '打卡報
 
 async function boot() {
   $('#app').innerHTML = loadingHtml('正在登入 LINE…');
-  try { await initAuth('teacher'); TAB = initialTab(TABS.map(function (t) { return t[0]; }).concat(['leaves', 'ledger'])) || TAB; if (TAB === 'leaves' || TAB === 'ledger') { RP_SUB = TAB === 'leaves' ? 'leaves' : 'att'; TAB = 'report'; } ME = await api('me'); App.config = ME.config; render(); }
+  try { await initAuth('teacher'); TAB = initialTab(TABS.map(function (t) { return t[0]; }).concat(['leaves', 'ledger'])) || TAB; if (TAB === 'leaves' || TAB === 'ledger') { RP_SUB = TAB === 'leaves' ? 'leaves' : 'att'; TAB = 'report'; } ME = await api('me'); App.config = ME.config; render(); cacheWire(); }
   catch (e) { $('#app').innerHTML = '<div class="wrap"><div class="card"><h2>無法開啟</h2><p class="muted">' + esc(e.message) + '</p><button class="btn" onclick="location.reload()">重新整理</button></div></div>'; }
+}
+/* v1.9.0：背景更新有變動時重畫；開啟後預先載入其他分頁的資料 */
+function cacheWire() {
+  App.onFresh = async function () { ME = await api('me'); App.config = ME.config; render(); };
+  App.prefetch = function () {
+    if (!ME.admin) return;
+    var d = ME.now.date, rg = RANGE || presetRange('month');
+    cachePrefetch([['me'], ['report', fp({ from: d, to: d })], ['pendingCounts'], ['report', fp({ from: rg[0], to: rg[1] })], ['listLeaves', { status: LV_FILTER }], ['listPunchReports', { status: RP_FILTER }],
+      ['listMakeups', { kind: MK_KIND }], ['listStudents', fp()], ['listResources', fp({ manage: true, section: RS_SEC })], ['videoStats', fp()]]);
+  };
+  App.prefetch();
 }
 function isSuper() { return ME.admin && ME.admin.role === 'super'; }
 function C() { return ME.config; }
@@ -1861,12 +2101,12 @@ function wireBind() {
 }
 
 /* ---------- 今日 ---------- */
-async function tabToday() {
+async function tabToday(force) {
   var d = ME.now.date;
   $('#main').innerHTML = '<div class="row" style="margin-top:6px"><h2 class="grow" style="margin:0;font-size:17px">' + fmtDay(d) + ' 即時狀況</h2><button class="btn sm light" id="tRef">重新整理</button></div><div id="tBody">' + loadingHtml() + '</div>';
-  $('#tRef').onclick = function () { ME.now = demoEnv().now(); tabToday(); };
+  $('#tRef').onclick = function () { ME.now = demoEnv().now(); tabToday(true); };
   try {
-    var r = await api('report', fp({ from: d, to: d }));
+    var r = await api('report', fp({ from: d, to: d }), { fresh: !!force });
     var rows = r.rows.map(function (x) { return { st: x.student, day: x.days[0], L: x.ledger }; });
     var cnt = { all: 0, in: 0, notyet: 0, leave: 0, late: 0 };
     rows.forEach(function (x) {
@@ -1917,10 +2157,10 @@ async function attendanceView() {
   $$('#pre button').forEach(function (b) { b.onclick = function () { RANGE = presetRange(b.dataset.k); attendanceView(); }; });
   $('#rGo').onclick = function () { RANGE = [$('#rFrom').value, $('#rTo').value]; attendanceView(); };
   $$('#mkF button').forEach(function (b) { b.onclick = function () { MK_KIND = b.dataset.k; $$('#mkF button').forEach(function (x) { x.classList.toggle('on', x === b); }); loadMakeups(); }; });
-  var range = RANGE.slice(), dataP = api('report', fp({ from: range[0], to: range[1] }));
+  var range = RANGE.slice(), rq = fp({ from: range[0], to: range[1] }), dataP = api('report', JSON.parse(JSON.stringify(rq)));
   dataP.catch(function () { });
   /* 匯出按鈕一開始就能按：資料還沒載完時，會等資料好了再匯出 */
-  $('#rXlsx').onclick = function () { var b = this; busy(b, async function () { await exportAttendance(await dataP, range); }).catch(function () { }); };
+  $('#rXlsx').onclick = function () { var b = this; busy(b, async function () { await dataP; await exportAttendance(await api('report', JSON.parse(JSON.stringify(rq)), { fresh: true }), range); }).catch(function () { }); };
   loadMakeups();
   try {
     var r = await dataP;
@@ -1948,7 +2188,7 @@ async function exportAttendance(r, range) {
   var det = [['學號', '姓名', '日期', '簽到', '簽退', '時數', '狀態', '遲到(分)', '遲到補時(h)', '早退(分)']];
   r.rows.forEach(function (x) { x.days.forEach(function (d) { det.push([x.student.id, x.student.name, d.date, d.inTime, d.outTime, d.hours, d.status, d.lateMin || '', d.lateHours || '', d.earlyMin || '']); }); });
   var ids = {}; r.rows.forEach(function (x) { ids[x.student.id] = 1; });
-  var mk = (await api('listMakeups', {})).filter(function (m) { return ids[m.studentId]; });
+  var mk = (await api('listMakeups', {}, { fresh: true })).filter(function (m) { return ids[m.studentId]; });
   var mks = [['日期', '學號', '姓名', '類別', '時數', '說明', '登記人']].concat(mk.map(function (m) { return [m.date, m.studentId, m.name, m.kind, m.kind === '免計遲到' ? '' : numOr(m.hours), m.reason, m.decidedBy]; }));
   await downloadXlsx('出缺勤總表_' + range[0] + '_' + range[1] + '.xlsx', [{ name: '總表', rows: sum }, { name: '每日明細', rows: det }, { name: '補實習登記', rows: mks }]);
 }
