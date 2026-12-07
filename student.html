@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.7.0 -->
+<!-- v1.8.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>學生專區｜新光醫院職能治療實習</title>
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://api.line.me">
-<script src="config.js?v=1.7.0"></script>
+<script src="config.js?v=1.8.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>/* v1.3.0 白底明亮配色・手機優先
  * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
@@ -217,7 +217,7 @@ body.ro .wr{display:none!important}.roonly{display:none}body.ro .roonly{display:
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.7.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.8.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -589,6 +589,37 @@ function studentOf(db, id) { var s = byId(db, 'students', id); if (!s) fail('查
 function ledgerOf(db, env, S, st) { var t = env.now().date; return buildReport(db, env, S, [st], t, t)[0].ledger; }
 
 /* ---------------- 主要動作 ---------------- */
+/** 檔案權限檢查（查看與產生下載連結共用）：請假證明限教師與學生本人；教材限教師與看得到這份教材的學生 */
+function fileAccess(db, ctx, act, p) {
+  if (act === 'getLeaveProof') {
+    var l = byId(db, 'leaves', p.id); if (!l) fail('找不到此請假');
+    if (!findAdmin(db, ctx.userId)) { var s = findStudent(db, ctx.userId); if (!s || s.id !== l.studentId) fail('沒有權限查看'); }
+    if (!splitList(l.proofIds)[+p.index || 0]) fail('找不到此檔案');
+    return l;
+  }
+  var r = byId(db, 'resources', p.id); if (!r || !r.fileId) fail('找不到檔案');
+  if (!findAdmin(db, ctx.userId)) { var st = viewStudent(db, ctx, p); if (!resourceVisible(r, st)) fail('沒有權限查看'); }
+  return r;
+}
+var DOWNLOAD_TTL_SEC = 600, DOWNLOAD_MAX_MB = 3;
+var DOWNLOAD_MIME = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+function safeFileName(n) { return str(n).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 120); }
+/** 用下載代碼取檔（不需 LINE 登入；代碼 10 分鐘內有效）。證明與教材會用原本申請者的身分重新檢查權限 */
+function redeemDownload(db, env, token) {
+  try {
+    token = str(token);
+    var raw = /^[A-Z0-9]{24}$/.test(token) && env.unstash ? env.unstash('dl_' + token) : null;
+    if (!raw) fail('下載連結已過期，請回到 LINE 再按一次「在手機瀏覽器開啟」');
+    var job = JSON.parse(raw);
+    if (job.file) return { ok: true, data: job.file };
+    if (job.act !== 'getResourceFile' && job.act !== 'getLeaveProof') fail('下載連結無效');
+    return handleAction(db, env, job.ctx, job.act, job.params);
+  } catch (e) {
+    if (e && e.appError) return { ok: false, error: e.message };
+    return { ok: false, error: '系統錯誤：' + (e && e.message ? e.message : e) };
+  }
+}
+
 var ACTIONS = {
   me: function (db, env, ctx, p, S) {
     var a = findAdmin(db, ctx.userId), s = findStudent(db, ctx.userId);
@@ -783,10 +814,8 @@ var ACTIONS = {
   },
 
   getLeaveProof: function (db, env, ctx, p) {
-    var l = byId(db, 'leaves', p.id); if (!l) fail('找不到此請假');
-    if (!findAdmin(db, ctx.userId)) { var s = findStudent(db, ctx.userId); if (!s || s.id !== l.studentId) fail('沒有權限查看'); }
-    var ids = splitList(l.proofIds), i = +p.index || 0; if (!ids[i]) fail('找不到此檔案');
-    var f = env.readFile(ids[i]); f.name = splitList(l.proofNames)[i] || f.name; return f;
+    var l = fileAccess(db, ctx, 'getLeaveProof', p), i = +p.index || 0;
+    var f = env.readFile(splitList(l.proofIds)[i]); f.name = splitList(l.proofNames)[i] || f.name; return f;
   },
 
   /* ----- 行事曆與專業知識 ----- */
@@ -804,9 +833,32 @@ var ACTIONS = {
   },
 
   getResourceFile: function (db, env, ctx, p) {
-    var r = byId(db, 'resources', p.id); if (!r || !r.fileId) fail('找不到檔案');
-    if (!findAdmin(db, ctx.userId)) { var s = viewStudent(db, ctx, p); if (!resourceVisible(r, s)) fail('沒有權限查看'); }
+    var r = fileAccess(db, ctx, 'getResourceFile', p);
     var f = env.readFile(r.fileId); f.name = r.fileName || f.name; return f;
+  },
+
+  /* ----- 下載連結（v1.8.0）-----
+   * LINE 內建瀏覽器不能下載檔案、也開不了頁面內產生的檔案網址，所以改成：先取得 10 分鐘內有效的代碼，
+   * 再用手機瀏覽器（Safari／Chrome）開啟 file.html?t=代碼 取檔。
+   * 證明、教材只記下「誰要看哪個檔」，取檔時用原本的權限再檢查一次；匯出的 Excel 由教師端產生後暫存。 */
+  makeDownload: function (db, env, ctx, p) {
+    if (!env.stash) fail('目前無法產生下載連結');
+    var job;
+    if (p.kind === 'resource' || p.kind === 'proof') {
+      var act = p.kind === 'resource' ? 'getResourceFile' : 'getLeaveProof';
+      var params = p.kind === 'resource' ? { id: str(p.id), asStudent: p.asStudent } : { id: str(p.id), index: +p.index || 0 };
+      fileAccess(db, ctx, act, params);
+      job = { act: act, params: params, ctx: { userId: ctx.userId, lineName: ctx.lineName || '' } };
+    } else if (p.kind === 'data') {
+      requireAdmin(db, ctx);
+      var f = p.file || {}, mime = str(f.mimeType).toLowerCase(), data = str(f.data).replace(/^data:[^,]*,/, '');
+      if (DOWNLOAD_MIME.indexOf(mime) < 0) fail('不支援的檔案類型');
+      if (!data || data.length * 3 / 4 > DOWNLOAD_MAX_MB * 1024 * 1024) fail('檔案太大，請縮小查詢範圍後再匯出');
+      job = { file: { name: safeFileName(f.name) || '匯出.xlsx', mimeType: mime, data: data } };
+    } else fail('下載類型錯誤');
+    var token = randCode(24);
+    env.stash('dl_' + token, JSON.stringify(job), DOWNLOAD_TTL_SEC);
+    return { token: token, expiresIn: DOWNLOAD_TTL_SEC };
   },
 
   saveResource: function (db, env, ctx, p, S) {
@@ -1183,7 +1235,7 @@ function handleAction(db, env, ctx, action, params) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { handleAction: handleAction, computeDay: computeDay, SCHEMA: SCHEMA, DEFAULT_SETTINGS: DEFAULT_SETTINGS, youtubeId: youtubeId };
+if (typeof module !== 'undefined') module.exports = { handleAction: handleAction, redeemDownload: redeemDownload, computeDay: computeDay, SCHEMA: SCHEMA, DEFAULT_SETTINGS: DEFAULT_SETTINGS, youtubeId: youtubeId };
 
 /* 記憶體資料庫（展示版與測試用） */
 function createMemDb(seed) {
@@ -1326,7 +1378,7 @@ function proofButtons(l) {
 function wireProofButtons(root) {
   $$('[data-proof]', root).forEach(function (b) { b.onclick = function () { viewProof(b.dataset.proof, +b.dataset.i); }; });
 }
-function viewProof(id, i) { viewFile('請假證明', function () { return api('getLeaveProof', { id: id, index: i }); }); }
+function viewProof(id, i) { viewFile('請假證明', function () { return api('getLeaveProof', { id: id, index: i }); }, function () { return api('makeDownload', { kind: 'proof', id: id, index: i }); }); }
 
 /* ---------------- 檔案檢視（圖片／PDF） ----------------
  * LINE 內建瀏覽器（尤其 Android）無法在頁面內直接顯示 PDF，所以用 PDF.js 把每一頁畫成圖片；
@@ -1356,22 +1408,41 @@ async function renderPdfPages(box, bytes, zoom) {
   }
   return doc.numPages;
 }
-/** fetcher() 回傳 {name, mimeType, data(base64)} */
-function viewFile(title, fetcher) {
+/* ---------------- 開啟／下載檔案（v1.8.0） ----------------
+ * LINE 內建瀏覽器不能下載檔案，也開不了頁面內產生的檔案網址（blob:），按了沒反應。
+ * 在 LINE 裡改成：向後端取得 10 分鐘有效的下載代碼，用手機瀏覽器（Safari／Chrome）開啟 file.html 取檔；
+ * 一般瀏覽器（電腦）仍直接下載。 */
+function inLineApp() { return !DEMO && typeof liff !== 'undefined' && liff.isInClient && liff.isInClient(); }
+function fileHtmlUrl(token) { return new URL('file.html?t=' + encodeURIComponent(token), location.href).href; }
+/** makeLink() 回傳 api('makeDownload', ...) 的結果 {token} */
+async function openInBrowser(makeLink) {
+  var t = await makeLink();
+  liff.openWindow({ url: fileHtmlUrl(t.token), external: true });
+}
+function saveBlob(name, blob) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+}
+/** fetcher() 回傳 {name, mimeType, data(base64)}；makeLink() 產生下載代碼（LINE 內開啟／下載用） */
+function viewFile(title, fetcher, makeLink) {
   modal(title, loadingHtml('載入中…'), async function (body) {
     try {
-      var f = await fetcher(), bytes = b64ToBytes(f.data);
-      var url = URL.createObjectURL(new Blob([bytes], { type: f.mimeType }));
-      var foot = '<div class="row" style="margin-top:10px"><span class="small muted grow">' + esc(f.name) + '</span><a class="btn sm ghost" href="' + url + '" target="_blank" rel="noopener" download="' + esc(f.name) + '">在新視窗開啟／下載</a></div>';
-      if (/^image\//.test(f.mimeType)) { body.innerHTML = '<div class="scroll"><img src="' + url + '" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line)"></div>' + foot; return; }
-      body.innerHTML = '<div class="row" style="margin-bottom:8px"><span class="small muted grow" id="pgInfo">PDF 載入中…</span><button class="btn sm light" id="zm">放大</button></div><div class="scroll" id="pdfBox" style="max-height:68vh;overflow:auto"></div>' + foot;
-      var zoom = 1, box = $('#pdfBox', body);
-      async function draw() {
-        try { var n = await renderPdfPages(box, bytes, zoom); $('#pgInfo', body).textContent = '共 ' + n + ' 頁' + (zoom > 1 ? '（已放大，可左右捲動）' : '・可用兩指放大'); }
-        catch (e) { $('#zm', body).style.display = 'none'; $('#pgInfo', body).textContent = '無法在頁面內顯示，請按右下「在新視窗開啟」'; box.innerHTML = '<iframe src="' + url + '" title="' + esc(f.name) + '" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:10px"></iframe>'; }
-      }
-      $('#zm', body).onclick = function () { zoom = zoom > 1 ? 1 : 2; this.textContent = zoom > 1 ? '縮小' : '放大'; draw(); };
-      draw();
+      var f = await fetcher(), bytes = b64ToBytes(f.data), blob = new Blob([bytes], { type: f.mimeType });
+      var url = URL.createObjectURL(blob), line = inLineApp() && makeLink;
+      var foot = '<div class="row" style="margin-top:10px;gap:8px"><span class="small muted grow" style="word-break:break-all">' + esc(f.name) + '</span><button class="btn sm ghost" id="fOpen">' + (line ? '在手機瀏覽器開啟／下載' : '下載檔案') + '</button></div>' +
+        (line ? '<p class="small muted" style="margin:6px 0 0">LINE 內無法直接下載，會改用手機瀏覽器（Safari／Chrome）開啟，連結 10 分鐘內有效。</p>' : '');
+      if (/^image\//.test(f.mimeType)) body.innerHTML = '<div class="scroll"><img src="' + url + '" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line)"></div>' + foot;
+      else body.innerHTML = '<p class="small muted" id="pgInfo" style="margin:0 0 8px">PDF 載入中…</p><div class="scroll" id="pdfBox" style="max-height:68vh;overflow:auto"></div>' + foot;
+      $('#fOpen', body).onclick = function () {
+        var b = this;
+        if (line) busy(b, function () { return openInBrowser(makeLink); }).catch(function () { });
+        else saveBlob(f.name, blob);
+      };
+      if (/^image\//.test(f.mimeType)) return;
+      var box = $('#pdfBox', body);
+      try { var n = await renderPdfPages(box, bytes, 1); $('#pgInfo', body).textContent = '共 ' + n + ' 頁・可用兩指放大'; }
+      catch (e) { $('#pgInfo', body).textContent = '無法在頁面內顯示，請按下方「' + $('#fOpen', body).textContent + '」'; box.innerHTML = line ? '' : '<iframe src="' + url + '" title="' + esc(f.name) + '" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:10px"></iframe>'; }
     } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
   });
 }
@@ -1386,7 +1457,7 @@ function resourceCard(r, opt) {
     '<span class="grow"></span><span class="small muted">' + esc(String(r.updatedAt).slice(0, 10)) + ' 更新</span>' + (opt.manage ? '<button class="btn sm ghost" data-re="' + esc(r.id) + '">編輯</button>' : '') + '</div></div>';
 }
 function wireResourceCards(root, list, getter) {
-  $$('[data-rf]', root).forEach(function (b) { b.onclick = function () { var r = list.filter(function (x) { return x.id === b.dataset.rf; })[0]; viewFile(r.title, function () { return getter('getResourceFile', { id: r.id }); }); }; });
+  $$('[data-rf]', root).forEach(function (b) { b.onclick = function () { var r = list.filter(function (x) { return x.id === b.dataset.rf; })[0]; viewFile(r.title, function () { return getter('getResourceFile', { id: r.id }); }, function () { return getter('makeDownload', { kind: 'resource', id: r.id }); }); }; });
 }
 
 /* ---------------- 介面工具 ---------------- */
@@ -1456,9 +1527,78 @@ function ledgerHtml(L, cfg) {
     row('<b>尚需補實習</b>', '<b>' + L.remaining + ' h</b>', '', 'sum') +
     '</tbody></table>';
 }
-function downloadCSV(name, rows) {
-  var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { c = String(c === undefined || c === null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+/* ---------------- 匯出 Excel（v1.8.0，取代 CSV） ----------------
+ * 不需外部套件：自己組出最簡單的 .xlsx（ZIP 不壓縮＋試算表 XML）。第一列為粗體標題並凍結，欄寬依內容自動調整。
+ * sheets：[{ name: '工作表名稱', rows: [[標題...], [值...]] }]；數字存成數值，其餘存成文字（學號 00123 不會掉 0）。 */
+var XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function xlsxBytes(sheets) {
+  var enc = new TextEncoder();
+  function x(v) { return String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function col(i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function wid(v) { var w = 0; String(v === undefined || v === null ? '' : v).split('\n')[0].replace(/./g, function (ch) { w += ch.charCodeAt(0) > 255 ? 2 : 1; }); return w; }
+  function sheetXml(rows) {
+    var n = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 1), ws = [];
+    for (var j = 0; j < n; j++) ws.push(Math.min(60, Math.max(6, rows.reduce(function (m, r) { return Math.max(m, wid(r[j])); }, 0) + 2)));
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<cols>' + ws.map(function (w, j) { return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' +
+      rows.map(function (r, i) {
+        return '<row r="' + (i + 1) + '">' + r.map(function (v, j) {
+          var ref = col(j) + (i + 1), st = i === 0 ? ' s="1"' : '';
+          if (v === undefined || v === null || v === '') return '<c r="' + ref + '"' + st + '/>';
+          if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
+          return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + x(v) + '</t></is></c>';
+        }).join('') + '</row>';
+      }).join('') + '</sheetData></worksheet>';
+  }
+  var names = sheets.map(function (sh, i) { return (String(sh.name || '工作表' + (i + 1)).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31)) || '工作表' + (i + 1); });
+  var files = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      sheets.map(function (_, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      names.map(function (nm, i) { return '<sheet name="' + x(nm) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map(function (_, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+      '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']
+  ].concat(sheets.map(function (sh, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', sheetXml(sh.rows)]; }));
+  return zipStore(files.map(function (f) { return { name: f[0], data: enc.encode(f[1]) }; }));
+}
+var _crcT = null;
+function crc32(b) {
+  if (!_crcT) { _crcT = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; _crcT[n] = c >>> 0; } }
+  var crc = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) crc = _crcT[(crc ^ b[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+/** 最簡單的 ZIP（不壓縮） */
+function zipStore(files) {
+  var enc = new TextEncoder(), parts = [], cen = [], off = 0;
+  function hdr(size) { var b = new Uint8Array(size); return { b: b, v: new DataView(b.buffer) }; }
+  files.forEach(function (f) {
+    var nm = enc.encode(f.name), crc = crc32(f.data), h = hdr(30);
+    h.v.setUint32(0, 0x04034b50, true); h.v.setUint16(4, 20, true); h.v.setUint16(6, 0x0800, true); h.v.setUint16(8, 0, true); h.v.setUint16(10, 0, true); h.v.setUint16(12, 0x21, true);
+    h.v.setUint32(14, crc, true); h.v.setUint32(18, f.data.length, true); h.v.setUint32(22, f.data.length, true); h.v.setUint16(26, nm.length, true); h.v.setUint16(28, 0, true);
+    parts.push(h.b, nm, f.data);
+    var c = hdr(46);
+    c.v.setUint32(0, 0x02014b50, true); c.v.setUint16(4, 20, true); c.v.setUint16(6, 20, true); c.v.setUint16(8, 0x0800, true); c.v.setUint16(10, 0, true); c.v.setUint16(12, 0, true); c.v.setUint16(14, 0x21, true);
+    c.v.setUint32(16, crc, true); c.v.setUint32(20, f.data.length, true); c.v.setUint32(24, f.data.length, true); c.v.setUint16(28, nm.length, true); c.v.setUint32(42, off, true);
+    cen.push(c.b, nm);
+    off += 30 + nm.length + f.data.length;
+  });
+  var cenSize = cen.reduce(function (t, b) { return t + b.length; }, 0), e = hdr(22);
+  e.v.setUint32(0, 0x06054b50, true); e.v.setUint16(8, files.length, true); e.v.setUint16(10, files.length, true); e.v.setUint32(12, cenSize, true); e.v.setUint32(16, off, true);
+  var all = parts.concat(cen, [e.b]), out = new Uint8Array(all.reduce(function (t, b) { return t + b.length; }, 0)), p = 0;
+  all.forEach(function (b) { out.set(b, p); p += b.length; });
+  return out;
+}
+function bytesToB64(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+/** 匯出 Excel：電腦或一般瀏覽器直接下載；在 LINE 裡改用手機瀏覽器開啟下載 */
+async function downloadXlsx(name, sheets) {
+  var bytes = xlsxBytes(sheets);
+  if (inLineApp()) {
+    await openInBrowser(function () { return api('makeDownload', { kind: 'data', file: { name: name, mimeType: XLSX_MIME, data: bytesToB64(bytes) } }); });
+    toast('已用手機瀏覽器開啟，請在那裡按「下載」', 'ok');
+  } else saveBlob(name, new Blob([bytes], { type: XLSX_MIME }));
 }
 /* ---------------- 手機版表格 → 卡片 ----------------
  * 不改各頁產生表格的程式：自動替每個儲存格加上欄位名稱（data-label）與角色 class，
@@ -1519,6 +1659,8 @@ function demoEnv() {
     saveFile: function (f) { var h = demoFiles(), id = 'F' + Date.now() + Math.random().toString(36).slice(2, 6); h[id] = f; return id; },
     readFile: function (id) { var f = demoFiles()[id]; if (!f) throw new Error('找不到檔案'); return f; },
     deleteFile: function (id) { delete demoFiles()[id]; },
+    stash: function (k, v) { demoFiles()['stash:' + k] = v; },
+    unstash: function (k) { return demoFiles()['stash:' + k] || null; },
     notify: function (ids, text) { if (DEMO && ids && ids.length) setTimeout(function () { toast('（LINE 推播示意）' + text.split('\n')[0]); }, 900); }
   };
 }
@@ -1679,15 +1821,21 @@ function shell(inner) {
     (ME.teacherView ? teacherBar() : '') +
     '<header class="top"><div class="inner"><h1>' + (quick ? '簽到退' : '學生專區') + (ME.teacherView ? '（教師檢視）' : '') + '<small>' + esc(ME.config.siteName) + '・' + esc(ME.config.programName) + '</small></h1><span class="pill">' + esc(name) + '</span></div></header>' +
     '<div class="wrap" id="main">' + inner + '</div>' +
-    (ME.student && !quick ? '<nav class="tabs">' + [['punch', '⏱', '打卡'], ['leave', '📝', '請假'], ['calendar', '🗓', '行事曆'], ['knowledge', '📚', '專業知識'], ['videos', '🎬', '影片'], ['records', '📊', '紀錄']].map(function (t) { var n = t[0] === 'videos' && ME.videosTodo; return '<button data-tab="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '"><span class="ico">' + t[1] + '</span>' + t[2] + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>'; }).join('') + '</nav>' : '');
+    (ME.student && !quick ? '<nav class="tabs">' + [['punch', '⏱', '打卡・紀錄'], ['leave', '📝', '請假'], ['calendar', '🗓', '行事曆'], ['knowledge', '📚', '專業知識']].map(function (t) { var n = t[0] === 'knowledge' && ME.videosTodo; return '<button data-tab="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '"><span class="ico">' + t[1] + '</span>' + t[2] + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>'; }).join('') + '</nav>' : '');
+}
+/** v1.8.0 之前的分頁代號（例如舊的選單連結）：影片 → 專業知識的「學習影片」；紀錄、規則 → 打卡・紀錄 */
+var PUNCH_FOCUS = '';
+function normTab() {
+  if (TAB === 'videos') { TAB = 'knowledge'; KN_VIEW = 'videos'; }
+  if (TAB === 'records' || TAB === 'rules') { PUNCH_FOCUS = TAB; TAB = 'punch'; }
 }
 function render() {
-  clearInterval(clockTimer); stopVideo();
+  clearInterval(clockTimer); stopVideo(); normTab();
   document.body.classList.toggle('ro', !!ME.teacherView);
   if (ME.teacherView && !ME.student) { $('#app').innerHTML = shell('<div class="card empty">目前沒有當梯學生。請先到教師專區的學生名單新增。</div>'); wireCommon(); return; }
   if (!ME.student) { $('#app').innerHTML = shell(bindView()); wireBind(); wireCommon(); return; }
   $('#app').innerHTML = shell(''); wireCommon();
-  ({ quick: renderQuick, punch: renderPunch, leave: renderLeave, calendar: renderCalendar, knowledge: renderKnowledge, videos: renderVideos, records: renderRecords, rules: renderRecords })[TAB]();
+  ({ quick: renderQuick, punch: renderPunch, leave: renderLeave, calendar: renderCalendar, knowledge: renderKnowledge })[TAB]();
 }
 function go(tab) { TAB = tab; render(); window.scrollTo(0, 0); }
 function wireCommon() {
@@ -1761,7 +1909,7 @@ function renderQuick() {
     '<button class="punch big wr ' + (type === 'IN' ? 'in' : 'out') + '" id="qGo" data-type="' + type + '">' + label + '<small>' + esc(note) + '</small></button>' +
     (type === 'IN' ? '<p class="qalt wr"><a id="qAlt">今天不用簽到，直接簽退</a></p>' : '') +
     '<p class="muted small" style="margin:12px 0 0">必須在院區範圍內才能打卡。第一次使用時，LINE 會詢問是否允許使用位置，請選「允許」。</p></div>' +
-    '<div class="qlinks"><a id="qReport" class="wr">忘記打卡／誤打卡？向老師報備 ›</a><a id="qZone">前往學生專區（行事曆・請假・紀錄）›</a></div>';
+    '<div class="qlinks"><a id="qReport" class="wr">忘記打卡／誤打卡？向老師報備 ›</a><a id="qZone">前往學生專區（行事曆・請假・出勤紀錄）›</a></div>';
   tickClock(); clockTimer = setInterval(tickClock, 1000);
   $('#qGo').onclick = function () { doPunch(this.dataset.type, this); };
   if ($('#qAlt')) $('#qAlt').onclick = function () { doPunch('OUT', $('#qGo')); };
@@ -1779,12 +1927,14 @@ function renderPunch() {
     '<div class="punchrow wr"><button class="punch in" id="pIn"' + (inT ? ' disabled' : '') + '>簽到<small>' + (inT ? '已於 ' + inT + ' 簽到' : '報到') + '</small></button>' +
     '<button class="punch out" id="pOut">簽退<small>' + (outT ? '上次 ' + outT + '（可再簽退）' : '離院') + '</small></button></div>' +
     '<p class="muted small" style="margin:12px 0 0">必須在院區範圍內才能打卡。第一次使用時，LINE 會詢問是否允許使用位置，請選「允許」。</p></div>' +
-    '<div class="card"><div class="row"><h2 class="grow" style="margin:0">忘記打卡／誤打卡</h2><button class="btn sm ghost wr" id="rpNew">向老師報備</button></div><p class="small muted" style="margin:6px 0 0">由臨床教師認定到院時間；無法認定時由臨床教師裁決。</p><div id="rpList" class="list"></div></div>';
+    '<div class="card"><div class="row"><h2 class="grow" style="margin:0">忘記打卡／誤打卡</h2><button class="btn sm ghost wr" id="rpNew">向老師報備</button></div><p class="small muted" style="margin:6px 0 0">由臨床教師認定到院時間；無法認定時由臨床教師裁決。</p><div id="rpList" class="list"></div></div>' +
+    recordsHtml();
   tickClock(); clockTimer = setInterval(tickClock, 1000);
   $('#pIn').onclick = function () { doPunch('IN', this); };
   $('#pOut').onclick = function () { doPunch('OUT', this); };
   $('#rpNew').onclick = reportForm;
   loadReports();
+  wireRecords();
 }
 function tickClock() {
   var el = $('#clk'); if (!el) return; var d = new Date();
@@ -1907,21 +2057,26 @@ async function loadLeaves() {
   } catch (e) { $('#lList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 
-/* ---------- 紀錄 ---------- */
+/* ---------- 補實習時數與出勤紀錄（v1.8.0 起放在「打卡・紀錄」分頁下半部，原「紀錄」分頁取消） ---------- */
 var REC_MONTH = null;
-async function renderRecords() {
+function recordsHtml() {
   REC_MONTH = REC_MONTH || ME.now.date.slice(0, 7);
-  /* 出勤紀錄與補實習統計同時查詢，不必一個等一個 */
-  var y = +REC_MONTH.slice(0, 4), m = +REC_MONTH.slice(5, 7);
-  var recP = sapi('myRecords', { from: REC_MONTH + '-01', to: ymd(new Date(Date.UTC(y, m, 0))) });
-  recP.catch(function () { });
-  await reloadMe().catch(function () { });
-  $('#main').innerHTML = '<div class="card"><h2>⏳ 補實習時數</h2>' + alertsHtml(ME.ledger) + ledgerHtml(ME.ledger, ME.config) + '<div id="rMk" class="list"></div></div>' +
+  return '<div class="card" id="recCard"><h2>⏳ 補實習時數</h2>' + ledgerHtml(ME.ledger, ME.config) + '<div id="rMk" class="list"></div></div>' +
     '<div class="card"><div class="row"><h2 class="grow" style="margin:0">📅 出勤紀錄</h2><input type="month" class="in" id="rMon" style="width:auto" value="' + REC_MONTH + '"></div><div id="rBody">' + loadingHtml() + '</div></div>' + rulesHtml();
-  if (TAB === 'rules') { $('#rulesCard').open = true; setTimeout(function () { $('#rulesCard').scrollIntoView(); }, 50); }
-  $('#rMon').onchange = function () { REC_MONTH = this.value; renderRecords(); };
+}
+function wireRecords() {
+  var focus = PUNCH_FOCUS; PUNCH_FOCUS = '';
+  if (focus === 'rules') { $('#rulesCard').open = true; setTimeout(function () { $('#rulesCard').scrollIntoView(); }, 50); }
+  else if (focus === 'records') setTimeout(function () { $('#recCard').scrollIntoView(); }, 50);
+  $('#rMon').onchange = function () { REC_MONTH = this.value; loadRecords(); };
+  loadRecords();
+}
+async function loadRecords() {
+  var y = +REC_MONTH.slice(0, 4), m = +REC_MONTH.slice(5, 7), mon = REC_MONTH;
+  if ($('#rBody')) $('#rBody').innerHTML = loadingHtml();
   try {
-    var r = await recP, s = r.summary;
+    var r = await sapi('myRecords', { from: mon + '-01', to: ymd(new Date(Date.UTC(y, m, 0))) }), s = r.summary;
+    if (!$('#rBody') || mon !== REC_MONTH) return;
     $('#rBody').innerHTML = '<div class="stats mini" style="margin:12px 0">' +
       [['應到', s.expected], ['正常', s.ok], ['遲到', s.late], ['早退', s.early], ['缺卡', s.missing], ['缺席', s.absent], ['請假', s.leave], ['補實習', s.extra]].map(function (x) { return '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>' +
       '<div class="list">' + (r.days.length ? r.days.slice().reverse().map(function (d) {
@@ -1929,7 +2084,7 @@ async function renderRecords() {
       }).join('') : '<div class="empty">本月尚無紀錄</div>') + '</div>';
     var mk = r.makeups || [];
     $('#rMk').innerHTML = mk.length ? '<p class="small muted" style="margin:12px 0 0">老師登記的項目</p>' + mk.map(function (x) { return '<div class="item"><div class="grow small"><b>' + fmtDay(x.date) + '</b> ' + (x.kind === '免計遲到' ? '' : (x.hours > 0 && x.kind !== '已補登記' ? '+' : '') + esc(x.hours) + ' 小時') + '<br><span class="muted">' + esc(x.reason) + '</span></div>' + statusPill(x.kind) + '</div>'; }).join('') : '';
-  } catch (e) { $('#rBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  } catch (e) { if ($('#rBody')) $('#rBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 
 /* ---------- 行事曆：前兩週教學活動｜教學日程表 ---------- */
@@ -1946,12 +2101,19 @@ async function renderCalendar() {
   } catch (e) { $('#calBody').innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }
 }
 
-/* ---------- 專業知識：生理｜小兒 ---------- */
-var KN_DOMAIN = '', KN_Q = '';
+/* ---------- 專業知識：上方切換「教材｜學習影片」（v1.8.0 起影片併入這裡）；教材再分生理｜小兒 ---------- */
+var KN_DOMAIN = '', KN_Q = '', KN_VIEW = 'docs';
+function knViewSeg() {
+  var n = ME.videosTodo;
+  return '<div class="seg" id="knView" style="margin-bottom:4px">' + [['docs', '📚 教材'], ['videos', '🎬 學習影片']].map(function (v) { return '<button data-v="' + v[0] + '" class="' + (KN_VIEW === v[0] ? 'on' : '') + '">' + v[1] + (v[0] === 'videos' && n ? '<span class="badge">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>';
+}
+function wireKnView() { $$('#knView button').forEach(function (b) { b.onclick = function () { KN_VIEW = b.dataset.v; stopVideo(); renderKnowledge(); window.scrollTo(0, 0); }; }); }
 async function renderKnowledge() {
+  if (KN_VIEW === 'videos') return renderVideos();
   var c = ME.config; KN_DOMAIN = KN_DOMAIN || ME.student.domain || c.domains[0];
-  $('#main').innerHTML = '<div class="card"><h2>📚 專業知識</h2><div class="seg" id="knSeg">' + c.domains.map(function (d) { return '<button data-d="' + esc(d) + '" class="' + (KN_DOMAIN === d ? 'on' : '') + '">' + esc(d) + (d === ME.student.domain ? '（我的領域）' : '') + '</button>'; }).join('') + '</div>' +
+  $('#main').innerHTML = knViewSeg() + '<div class="card"><h2>📚 專業知識</h2><div class="seg" id="knSeg">' + c.domains.map(function (d) { return '<button data-d="' + esc(d) + '" class="' + (KN_DOMAIN === d ? 'on' : '') + '">' + esc(d) + (d === ME.student.domain ? '（我的領域）' : '') + '</button>'; }).join('') + '</div>' +
     '<input class="in" id="knQ" placeholder="搜尋標題、主題或內容" style="margin-top:10px" value="' + esc(KN_Q) + '"></div><div id="knBody">' + loadingHtml() + '</div>';
+  wireKnView();
   $$('#knSeg button').forEach(function (b) { b.onclick = function () { KN_DOMAIN = b.dataset.d; renderKnowledge(); }; });
   try {
     var all = await sapi('listResources', { section: '專業知識', domain: KN_DOMAIN });
@@ -1975,7 +2137,8 @@ async function renderKnowledge() {
 var VID = null; // 目前播放中的影片 { r, player, segs, pending, lastT, timers }
 async function renderVideos() {
   var pct = ME.config.videoCompletePct || 90;
-  $('#main').innerHTML = '<div class="card"><h2>🎬 學習影片</h2><p class="small muted" style="margin:-4px 0 0">請在這裡觀看，系統會記錄你的觀看進度。實際播放達 ' + pct + '% 就完成；快轉跳過的部分不算。</p></div><div id="vBody">' + loadingHtml() + '</div>';
+  $('#main').innerHTML = knViewSeg() + '<div class="card"><h2>🎬 學習影片</h2><p class="small muted" style="margin:-4px 0 0">請在這裡觀看，系統會記錄你的觀看進度。實際播放達 ' + pct + '% 就完成；快轉跳過的部分不算。</p></div><div id="vBody">' + loadingHtml() + '</div>';
+  wireKnView();
   try {
     var list = await sapi('listVideos');
     if (!ME.teacherView) { ME.videosTodo = list.filter(function (v) { return v.progress.status !== '已看完'; }).length; videoBadge(); }
@@ -1983,10 +2146,13 @@ async function renderVideos() {
     $$('[data-vid]', $('#vBody')).forEach(function (b) { b.onclick = function () { openVideo(list.filter(function (v) { return v.id === b.dataset.vid; })[0]); }; });
   } catch (e) { $('#vBody').innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }
 }
+/** 未看完的影片數：顯示在底部「專業知識」與上方「學習影片」切換鈕 */
 function videoBadge() {
-  var b = $('.tabs [data-tab=videos]'); if (!b) return;
-  var bd = $('.badge', b); if (bd) bd.remove();
-  if (ME.videosTodo > 0) b.insertAdjacentHTML('beforeend', '<span class="badge">' + ME.videosTodo + '</span>');
+  [$('.tabs [data-tab=knowledge]'), $('#knView [data-v=videos]')].forEach(function (b) {
+    if (!b) return;
+    var bd = $('.badge', b); if (bd) bd.remove();
+    if (ME.videosTodo > 0) b.insertAdjacentHTML('beforeend', '<span class="badge">' + ME.videosTodo + '</span>');
+  });
 }
 function videoItem(v) {
   var pg = v.progress, meta = [v.domain, v.topic].filter(Boolean).map(esc).join('・');
@@ -2109,7 +2275,7 @@ function simPlayer(el, v, onState) {
   return { time: function () { return t; }, duration: function () { return dur; }, playing: function () { return playing; }, rate: function () { return rate; }, destroy: function () { clearInterval(timer); } };
 }
 
-/* ---------- 規則（顯示在「紀錄」最下方） ---------- */
+/* ---------- 規則（顯示在「打卡・紀錄」最下方） ---------- */
 function rulesHtml() {
   var c = ME.config;
   return '<details class="card" id="rulesCard"><summary>📋 實習出勤與請假規則</summary><div class="rules" style="margin-top:10px">' + esc(c.rules) + '</div><h2 style="margin-top:16px">系統怎麼算</h2><ul class="small" style="padding-left:18px;margin:0;line-height:1.9">' +

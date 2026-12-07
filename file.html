@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!-- v1.8.0 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>檔案下載｜新光醫院職能治療實習</title>
+<script src="config.js?v=1.8.0"></script>
+<style>/* v1.3.0 白底明亮配色・手機優先
+ * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
+ * 手機（759px 以下）：表格自動改成卡片、教師專區用底部導覽，不需左右滑動 */
+:root{
+  --bg:#f6f8fb; --card:#fff; --ink:#1b2a33; --muted:#566670; --line:#e2e8ec;
+  --pri:#34495e; --pri-ink:#fff; --pri-soft:#e8edf3; --pri-tint:#f5f7fa;
+  --pri-grad:linear-gradient(135deg,#5a7290,#34495e); --sky:#2563a8; --sky-soft:#e7f0fb; --sun:#c25e0c; --sun-soft:#fff0e0; --violet:#7a4fd0; --violet-soft:#f0eafd;
+  --ok:#1a7f45; --ok-soft:#e3f4ea; --warn:#9a5b00; --warn-soft:#fff2d6;
+  --bad:#c0392b; --bad-soft:#fdebe9; --info:#2563a8; --info-soft:#e7f0fb;
+  --radius:18px; --shadow:0 1px 2px rgba(16,42,52,.04),0 8px 22px rgba(20,80,100,.08);
+  --tap:46px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 104px}
+.wrap.wide{max-width:1100px}
+/* 頁首：白底、細彩條 */
+header.top{background:#fff;color:var(--ink);padding:18px 16px 14px;position:relative;border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(16,42,52,.04)}
+header.top::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#5a7290 0 40%,#f39a4c 40% 70%,#9b7be6 70%)}
+header.top .inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header.top h1{font-size:20px;margin:0;font-weight:800;flex:1;min-width:160px;color:var(--ink)}
+header.top small{color:var(--muted);font-size:13px;display:block;font-weight:400;margin-top:1px}
+header.top .pill{background:var(--pri-soft);color:var(--pri);font-weight:700}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;background:var(--pri-soft);color:var(--pri);white-space:nowrap;line-height:1.45}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--info-soft);color:var(--info)}
+.pill.mute{background:#eef2f4;color:var(--muted)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:12px 0;border:1px solid #e8f1f4}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+.muted{color:var(--muted)} .small{font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+/* 按鈕：手指好按（至少 46px 高） */
+.btn{border:0;border-radius:14px;padding:10px 18px;min-height:var(--tap);background:var(--pri-grad);box-shadow:0 3px 10px rgba(52,73,94,.22);color:#fff;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;line-height:1.3}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--pri);border:1.5px solid #9fb0c3;box-shadow:none}
+.btn.light{background:var(--pri-soft);color:var(--pri);box-shadow:none}
+.btn.danger{background:linear-gradient(135deg,#e05a4a,#c0392b);box-shadow:0 3px 10px rgba(192,57,43,.22)} .btn.ok{background:linear-gradient(135deg,#29a35e,#1a7f45);box-shadow:0 3px 10px rgba(26,127,69,.22)} .btn.warn{background:linear-gradient(135deg,#e8861f,#c25e0c);box-shadow:0 3px 10px rgba(194,94,12,.22)}
+.btn:disabled{box-shadow:none}
+.btn.sm{padding:7px 13px;min-height:40px;font-size:14.5px;border-radius:10px}
+.btn.block{width:100%}
+label.f{display:block;margin:12px 0 5px;font-size:14.5px;color:var(--muted);font-weight:600}
+/* 輸入框字級 16px：iPhone 點選時不會自動放大畫面 */
+input.in,select.in,textarea.in{width:100%;padding:10px 12px;min-height:var(--tap);border:1.5px solid #d5dee3;border-radius:12px;background:#fff;outline:none;font-size:16px}
+input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri);vertical-align:middle}
+textarea.in{min-height:96px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:420px){.grid2{grid-template-columns:1fr;gap:0}}
+/* 底部導覽 */
+.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 -4px 18px rgba(16,42,52,.06)}
+.tabs button{flex:1;min-width:0;border:0;background:none;padding:4px 0;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;position:relative;font-weight:600}
+.tabs button .ico{font-size:21px;line-height:1;width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.tabs button.on{color:var(--pri);font-weight:800}
+.tabs button.on .ico{background:var(--pri-soft)}
+.tabs button .badge{position:absolute;top:0;left:calc(50% + 8px);margin:0}
+/* 教師專區上方分頁（電腦版）：自動換行，不需左右滑動 */
+.toptabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
+.toptabs .inner{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;padding:6px 10px;gap:4px}
+.toptabs button{border:0;background:none;padding:9px 14px;color:var(--muted);font-weight:700;border-radius:10px;cursor:pointer;flex:none;position:relative}
+.toptabs button:hover{background:var(--pri-tint)}
+.toptabs button.on{color:#fff;background:var(--pri-grad)}
+.badge{display:inline-block;min-width:19px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:11.5px;line-height:19px;text-align:center;margin-left:4px;font-weight:700}
+.list .item{display:flex;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.empty{text-align:center;color:var(--muted);padding:22px 0;font-size:15px}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th,table.t td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+table.t th{font-size:13px;color:var(--muted);font-weight:700;background:#f7fafb;position:sticky;top:0}
+table.t tr.click{cursor:pointer} table.t tr.click:hover td{background:var(--pri-tint)}
+table.t td.num,table.t th.num{text-align:right}
+table.t td.cbr{display:none}
+.scroll{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+.stat{background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);border:1px solid #edf1f3}
+.stat b{display:block;font-size:28px;line-height:1.2;color:var(--pri)}
+.stat{border-top:4px solid #5a7290} .stats .stat:nth-child(5n+2){border-top-color:#2fa86a} .stats .stat:nth-child(5n+2) b{color:var(--ok)}
+.stats .stat:nth-child(5n+3){border-top-color:#f39a4c} .stats .stat:nth-child(5n+3) b{color:var(--sun)} .stats .stat:nth-child(5n+4){border-top-color:#9b7be6} .stats .stat:nth-child(5n+4) b{color:var(--violet)}
+.stats .stat:nth-child(5n+5){border-top-color:#e66a5c} .stats .stat:nth-child(5n+5) b{color:var(--bad)}
+.stat span{font-size:13.5px;color:var(--muted);font-weight:600}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-140%);background:#1b2a33;color:#fff;padding:12px 18px;border-radius:14px;z-index:100;transition:transform .25s;max-width:90vw;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#toast.show{transform:translateX(-50%) translateY(0)} #toast.bad{background:var(--bad)} #toast.ok{background:var(--ok)}
+.modal-bg{position:fixed;inset:0;background:rgba(20,40,48,.4);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:760px){.modal-bg{align-items:center}}
+.modal{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom))}
+.modal::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#d5dee3;margin:0 auto 10px}
+@media(min-width:760px){.modal{border-radius:20px;padding-top:18px}.modal::before{display:none}}
+.modal h3{margin:0 0 8px;font-size:18px;display:flex;align-items:center;gap:8px;position:sticky;top:-10px;background:#fff;padding:6px 0;z-index:2}
+.modal .x{margin-left:auto;border:0;background:#eef2f4;border-radius:50%;width:40px;height:40px;cursor:pointer;font-size:17px;flex:none}
+.loading{display:flex;align-items:center;justify-content:center;min-height:50vh;flex-direction:column;gap:12px;color:var(--muted)}
+.spin{width:30px;height:30px;border:3px solid var(--pri-soft);border-top-color:var(--pri);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.demo-bar{background:#fff8e6;color:#6e4e00;font-size:13.5px;padding:7px 14px;text-align:center;border-bottom:1px solid #f3e2b3}
+.demo-bar select{font-size:14px;padding:3px 4px;border-radius:6px;border:1px solid #e0c97a;background:#fff}
+.seg{display:inline-flex;background:#eef2f7;border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:8px 14px;min-height:40px;border-radius:10px;cursor:pointer;color:var(--muted);font-size:14.5px;font-weight:600}
+.seg button.on{background:var(--pri-grad);color:#fff;font-weight:800;box-shadow:0 2px 6px rgba(52,73,94,.25)}
+.hint{background:var(--info-soft);color:#1d4f86;border-radius:12px;padding:11px 13px;font-size:14.5px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;background:#eef2f4;padding:2px 7px;border-radius:6px}
+
+.alert{border-radius:12px;padding:10px 13px;margin:8px 0;font-size:15px}
+.alert.stop{background:var(--bad-soft);color:#8a2a20;font-weight:700}.alert.warn{background:var(--warn-soft);color:#6e4100}.alert.info{background:var(--info-soft);color:#1d4f86}
+table.ledger td{white-space:normal}table.ledger td.num{white-space:nowrap}table.ledger td:first-child{white-space:nowrap}table.ledger tr.sum td{background:var(--pri-tint)}
+.rules{white-space:pre-wrap;font-size:15px;line-height:1.75;background:#f7fafb;border-radius:12px;padding:12px 14px}
+details.card summary{cursor:pointer;font-weight:700;min-height:28px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;background:#eef2f4;border-radius:8px;padding:3px 4px 3px 9px;margin:2px 4px 2px 0}
+.chip.void{text-decoration:line-through;color:var(--muted)}
+.chip button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:13px;padding:2px 6px;min-width:28px;min-height:28px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin-top:10px;background:var(--warn-soft);padding:12px 13px;border-radius:12px}
+.check input{margin-top:3px;width:20px;height:20px;flex:none}
+
+/* ===== 手機（759px 以下） ===== */
+@media(max-width:759px){
+  .wrap{padding-left:14px;padding-right:14px}
+  header.top{padding:14px 14px 12px}
+  /* 篩選列與工具列：直向排列、按鈕滿版 */
+  .filters{display:flex;flex-wrap:wrap;gap:8px}
+  .filters>.grow{display:none}
+  .filters input.in,.filters select.in{flex:1 1 0;min-width:0;width:auto}
+  .filters input[type=date].in{flex:1 1 40%}
+  .filters>.btn{flex:1 1 auto}
+  .seg{display:flex;width:100%}.seg button{flex:1 1 auto}
+  /* 表格 → 卡片：每列一張卡片，欄位以「標題＋數值」排列 */
+  .tcards{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;overflow:visible!important}
+  table.t.cardt,table.t.cardt tbody{display:block;width:100%}
+  table.t.cardt thead{display:none}
+  table.t.cardt thead.hasctl{display:block;margin-bottom:6px}
+  table.t.cardt thead.hasctl tr{display:flex}
+  table.t.cardt thead.hasctl th{display:none;background:none;border:0;position:static}
+  table.t.cardt thead.hasctl th.ctl{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--ink);padding:4px 2px}
+  table.t.cardt thead.hasctl th.ctl::after{content:"全選"}
+  table.t.cardt tr{display:flex;flex-wrap:wrap;align-items:center;background:#fff;border-radius:16px;box-shadow:var(--shadow);border:1px solid #e8f1f4;border-left:5px solid #8a9bb0;padding:10px 12px 8px;margin:0 0 12px;position:relative}
+  table.t.cardt tr:nth-child(3n+2){border-left-color:#f3b77a} table.t.cardt tr:nth-child(3n){border-left-color:#b9a2f0}
+  table.t.cardt tr.click:active{background:var(--pri-tint)}
+  table.t.cardt tr.lv-stop{border-left:5px solid var(--bad)!important;background:#fffafa} table.t.cardt tr.lv-warn{border-left:5px solid #e0a030!important;background:#fffdf7}
+  table.t.cardt tr.lv-stop td,table.t.cardt tr.lv-warn td{background:none}
+  table.t.cardt td{display:block;border:0;padding:4px 6px 4px 0;white-space:normal;text-align:left!important;flex:0 0 33.333%;min-width:0;word-break:break-word}
+  table.t.cardt td.tt{flex:none;font-weight:800;font-size:17px;padding-right:8px;color:var(--ink)}
+  table.t.cardt td.tt.t0{font-weight:600;font-size:14px;color:var(--muted)}
+  table.t.cardt td.side{flex:none;margin-left:auto;order:1;padding-right:0;text-align:right!important}
+  table.t.cardt td.side:empty{display:none}
+  table.t.cardt td.cbr{display:block;flex:0 0 100%;height:0;padding:0;order:2}
+  table.t.cardt td.cell{order:3}
+  table.t.cardt td.cell.full{flex-basis:100%;order:4}
+  table.t.cardt td.cell::before{content:attr(data-label);display:block;font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.3}
+  table.t.cardt td.cell.zero{color:#9aa7ae}
+  table.t.cardt td.cell.blank{display:none}
+  table.t.cardt td.acts2{order:5;flex:0 0 100%;display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;margin-top:4px;border-top:1px dashed var(--line)}
+  table.t.cardt td.acts2 .btn{flex:1 1 auto}
+  table.t.cardt td.acts2:empty{display:none}
+  table.t.cardt td.empty,table.t.cardt td[colspan]{flex:0 0 100%;text-align:center!important}
+  table.t.cardt td input[type=checkbox]{width:22px;height:22px}
+  /* 出勤明細（彈窗） */
+  .daylist .item{flex-wrap:wrap}
+  .daylist .item .acts{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:flex-start;gap:8px}
+  .daylist .item .acts:empty{display:none}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .modal .row>.btn{flex:1 1 auto}
+}
+
+/* 學習影片（v1.7.0） */
+.vbar{height:8px;background:#eef2f7;border-radius:4px;overflow:hidden}.vbar i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .4s}
+.vframe{position:relative;padding-top:56.25%;background:#111;border-radius:12px;overflow:hidden}.vframe>*,.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vsim{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(150deg,#34495e,#1d2b38);padding:10px}
+
+.fbox{text-align:center}.fbox .ico{font-size:44px;line-height:1.2}.fbox .nm{font-weight:700;word-break:break-all;margin:6px 0 2px}
+.fbox .btn{width:100%;margin-top:12px;text-decoration:none}
+.fbox img{max-width:100%;border-radius:10px;border:1px solid var(--line);margin-top:12px}
+</style>
+</head>
+<body>
+<!-- v1.8.0 起：LINE 內建瀏覽器不能下載檔案，學生專區、教師專區會用手機瀏覽器開啟本頁，憑 10 分鐘內有效的代碼取檔 -->
+<header class="top"><div class="inner"><h1>檔案下載<small>新光醫院職能治療實習</small></h1></div></header>
+<div class="wrap"><div class="card fbox" id="box"><div class="loading"><div class="spin"></div><div>正在準備檔案…</div></div></div></div>
+<script>
+(function () {
+  var CFG = window.APP_CONFIG || {}, box = document.getElementById('box');
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function show(html) { box.innerHTML = html; }
+  function failMsg(m) { show('<div class="ico">⚠️</div><p class="nm">無法取得檔案</p><p class="small muted">' + esc(m) + '</p>'); }
+  var token = new URLSearchParams(location.search).get('t') || '';
+  /* 代碼不要留在瀏覽紀錄與網址列 */
+  try { history.replaceState(null, '', location.pathname); } catch (e) { }
+  if (!token || !CFG.API_URL) return failMsg('連結不完整，請回到 LINE 再按一次「在手機瀏覽器開啟」。');
+  fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'redeemDownload', params: { token: token } }) })
+    .then(function (r) { if (!r.ok) throw new Error('連線失敗（' + r.status + '）'); return r.json(); })
+    .then(function (j) {
+      if (!j.ok) throw new Error(j.error);
+      var f = j.data, bin = atob(f.data), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([arr], { type: f.mimeType }));
+      var isImg = /^image\//.test(f.mimeType), isPdf = /pdf/.test(f.mimeType), isXlsx = /spreadsheet/.test(f.mimeType);
+      show('<div class="ico">' + (isImg ? '🖼' : isPdf ? '📄' : isXlsx ? '📊' : '📁') + '</div><p class="nm">' + esc(f.name) + '</p><p class="small muted" style="margin:0">' + Math.max(1, Math.round(arr.length / 1024)) + ' KB</p>' +
+        (isImg ? '<img src="' + url + '" alt="">' : '') +
+        '<a class="btn" id="dl" href="' + url + '" download="' + esc(f.name) + '">⬇ 下載檔案</a>' +
+        (isPdf || isImg ? '<a class="btn ghost" href="' + url + '" target="_blank" rel="noopener">在新分頁開啟</a>' : '') +
+        '<p class="small muted" style="margin:14px 0 0;text-align:left">・iPhone：按「下載檔案」後，檔案會在 Safari 的下載項目（↓）或「檔案」App 的「下載項目」。<br>・Android：下載完成後可在通知列或「檔案」App 找到。<br>・這個連結 10 分鐘後失效，需要時請回到 LINE 再開啟一次。</p>');
+    })
+    .catch(function (e) { failMsg(e.message); });
+})();
+</script>
+</body>
+</html>
