@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<!-- v1.9.0 -->
+<!-- v1.10.0 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>教師專區｜新光醫院職能治療實習</title>
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://api.line.me">
-<script src="config.js?v=1.9.0"></script>
+<script src="config.js?v=1.10.0"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <style>/* v1.3.0 白底明亮配色・手機優先
  * 色彩：白底為主，深藍灰主色，暖橘、紫色點綴（綠色只用於「正常／核准」等狀態）；文字對比都在 WCAG AA（4.5:1）以上
@@ -149,8 +149,8 @@ details.card summary{cursor:pointer;font-weight:700;min-height:28px}
   table.t.cardt tr{display:flex;flex-wrap:wrap;align-items:center;background:#fff;border-radius:16px;box-shadow:var(--shadow);border:1px solid #e8f1f4;border-left:5px solid #8a9bb0;padding:10px 12px 8px;margin:0 0 12px;position:relative}
   table.t.cardt tr:nth-child(3n+2){border-left-color:#f3b77a} table.t.cardt tr:nth-child(3n){border-left-color:#b9a2f0}
   table.t.cardt tr.click:active{background:var(--pri-tint)}
-  table.t.cardt tr.lv-stop{border-left:5px solid var(--bad)!important;background:#fffafa} table.t.cardt tr.lv-warn{border-left:5px solid #e0a030!important;background:#fffdf7}
-  table.t.cardt tr.lv-stop td,table.t.cardt tr.lv-warn td{background:none}
+  table.t.cardt tr.lv-stop,table.t.cardt tr.lv-fail{border-left:5px solid var(--bad)!important;background:#fffafa} table.t.cardt tr.lv-warn{border-left:5px solid #e0a030!important;background:#fffdf7}
+  table.t.cardt tr.lv-stop td,table.t.cardt tr.lv-fail td,table.t.cardt tr.lv-warn td{background:none}
   table.t.cardt td{display:block;border:0;padding:4px 6px 4px 0;white-space:normal;text-align:left!important;flex:0 0 33.333%;min-width:0;word-break:break-word}
   table.t.cardt td.tt{flex:none;font-weight:800;font-size:17px;padding-right:8px;color:var(--ink)}
   table.t.cardt td.tt.t0{font-weight:600;font-size:14px;color:var(--muted)}
@@ -193,7 +193,7 @@ details.card summary{cursor:pointer;font-weight:700;min-height:28px}
 .kv dt{color:var(--muted)} .kv dd{margin:0}
 td .pill{margin-right:2px}
 .warnnum{color:var(--bad);font-weight:700}
-tr.lv-stop td{background:#fff6f5} tr.lv-warn td{background:#fffaf0}
+tr.lv-stop td,tr.lv-fail td{background:#fff6f5} tr.lv-warn td{background:#fffaf0}
 .acts{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 0 6px}
 .tgrid button{border:1px solid var(--line);background:#fff;border-radius:14px;min-height:84px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:14.5px;color:var(--ink);cursor:pointer;position:relative}
@@ -215,7 +215,7 @@ tr.lv-stop td{background:#fff6f5} tr.lv-warn td{background:#fffaf0}
  *   ctx : { userId, lineName }
  * ===================================================================== */
 
-var APP_VERSION = "1.9.0";  // 由 build.js 依 package.json 填入
+var APP_VERSION = "1.10.0";  // 由 build.js 依 package.json 填入
 
 var SCHEMA = {
   settings: { sheet: '設定', cols: [['id', '設定項目'], ['value', '值'], ['note', '說明']] },
@@ -231,7 +231,9 @@ var SCHEMA = {
   videoViews: { sheet: '影片觀看', cols: [['id', '編號'], ['videoId', '影片編號'], ['studentId', '學號'], ['name', '姓名'], ['title', '影片標題'], ['openedAt', '首次開啟'], ['lastAt', '最近觀看'], ['duration', '影片長度(秒)'], ['watched', '實際觀看(秒)'], ['percent', '觀看比例(%)'], ['completedAt', '看完時間'], ['segments', '已看片段']] }
 };
 
-var DEFAULT_RULES = '每週一至五請準時於 8:00 報到打卡，8:00～8:40 為開會時間，遲到 10 分鐘以一小時計（以此類推），並依照臨床教師指示，於實習結束後補時數；同時遲到超過 3 次後將扣實習態度分數，一次 1 分，遲到超過 8 次者將中止實習。若有忘記打卡或誤打卡之情事，則由生向臨床教師報備，並由臨床教師認定到院時間，若遇無法認定之情事，由臨床教師裁決處理。\n如需請事假，請事先告知臨床指導老師；若遇急事需臨時請假，請於 8:30 前由本人打電話告知臨床導師，並妥善交班臨床病患。若請病假，需事後補醫生證明給臨床指導老師，若發燒超過 37.5 度，必須請假休息。\n若請假總時數超過兩天（16 小時），需於實習結束後回來補時數，補實習之比例為 1:2，例如總請假天數為 3 天，則需補實習 (3-2)×2，共計 2 天。\n上述補實習天數超過兩週者，本實習站將不予以補時數，並終止實習。\n若遇特殊情事，則與學校老師討論後決定。';
+var DEFAULT_RULES = '每週一至五請準時於 8:00 報到打卡，8:00～8:40 為開會時間，遲到 10 分鐘以一小時計（以此類推），並依照臨床教師指示，於實習結束後補時數；同時遲到超過 3 次後將扣實習態度分數，一次 1 分，遲到超過 8 次者將中止實習。若有忘記打卡或誤打卡之情事，則由生向臨床教師報備，並由臨床教師認定到院時間，若遇無法認定之情事，由臨床教師裁決處理。\n如需請事假，請事先告知臨床指導老師；若遇急事需臨時請假，請於 8:30 前由本人打電話告知臨床導師，並妥善交班臨床病患。若請病假，需事後補醫生證明給臨床指導老師，若發燒超過 37.5 度，必須請假休息。\n任一假別請假即須於實習結束後回來補實習，補實習天數與請假天數為 1:1，例如請假 3 天，則需補實習 3 天。特殊假別（法律或政府規範之公假、喪假）每一梯次（12 週）至多 3 天得不補實習。\n實習期間以前、後六週為單位，六週內請假累計超過 5 天，不論是否補實習，實習成績以不及格計；特殊假別、心理調適假、生理假不計算在內。\n上述補實習天數超過兩週者，本實習站將不予以補時數，並終止實習。\n若遇特殊情事，則與學校老師討論後決定。';
+/** v1.9.0 以前的預設規則文字：setup 時若「設定」裡仍是這段原文，自動換成新版 */
+var LEGACY_RULES = '每週一至五請準時於 8:00 報到打卡，8:00～8:40 為開會時間，遲到 10 分鐘以一小時計（以此類推），並依照臨床教師指示，於實習結束後補時數；同時遲到超過 3 次後將扣實習態度分數，一次 1 分，遲到超過 8 次者將中止實習。若有忘記打卡或誤打卡之情事，則由生向臨床教師報備，並由臨床教師認定到院時間，若遇無法認定之情事，由臨床教師裁決處理。\n如需請事假，請事先告知臨床指導老師；若遇急事需臨時請假，請於 8:30 前由本人打電話告知臨床導師，並妥善交班臨床病患。若請病假，需事後補醫生證明給臨床指導老師，若發燒超過 37.5 度，必須請假休息。\n若請假總時數超過兩天（16 小時），需於實習結束後回來補時數，補實習之比例為 1:2，例如總請假天數為 3 天，則需補實習 (3-2)×2，共計 2 天。\n上述補實習天數超過兩週者，本實習站將不予以補時數，並終止實習。\n若遇特殊情事，則與學校老師討論後決定。';
 
 var DEFAULT_SETTINGS = [
   ['SITE_NAME', '新光吳火獅紀念醫院', '院區名稱（顯示用）'],
@@ -253,13 +255,16 @@ var DEFAULT_SETTINGS = [
   ['LATE_WARN_COUNT', '3', '遲到超過此次數起，每次扣實習態度分數'],
   ['LATE_DEDUCT_POINTS', '1', '每次扣幾分'],
   ['LATE_STOP_COUNT', '8', '遲到超過此次數 → 中止實習'],
-  ['LEAVE_FREE_HOURS', '16', '請假總時數在此以內免補（兩天）'],
-  ['LEAVE_MAKEUP_RATIO', '2', '超過部分的補實習倍數（1:2）'],
-  ['LEAVE_EXEMPT_TYPES', '', '不計入請假總時數的假別（以逗號分隔，預設全部都算）'],
+  ['LEAVE_MAKEUP_RATE', '1', '請假補實習倍數（1 = 1:1，請假 1 天補實習 1 天；任一假別都要補）'],
+  ['SPECIAL_LEAVE_TYPES', '公假,喪假', '特殊假別（法律或政府規範之公假、喪假），以逗號分隔'],
+  ['SPECIAL_LEAVE_FREE_DAYS', '3', '特殊假別每一梯次（12 週）至多幾天得不補實習'],
+  ['LEAVE_BLOCK_WEEKS', '6', '請假上限的計算單位（週）：實習期間以前、後六週為單位，從實習開始日起算'],
+  ['LEAVE_BLOCK_MAX_DAYS', '5', '每單位（六週）內請假累計超過此天數 → 不論是否補實習，實習成績以不及格計'],
+  ['LEAVE_BLOCK_EXEMPT_TYPES', '生理假,心理調適假', '不計入六週請假上限的假別（特殊假別已自動不計），以逗號分隔'],
   ['MAKEUP_MAX_DAYS', '10', '應補實習超過幾個實習日 → 不予補時並終止實習（兩週 = 10 日）'],
   ['URGENT_LEAVE_DEADLINE', '08:30', '當日臨時請假須於此時間前由本人致電臨床導師'],
   ['STORE_COORDS', 'N', '打卡紀錄是否保存經緯度（N = 只記錄與院區的距離，較保護隱私；Y = 另存座標供查核）'],
-  ['LEAVE_TYPES', '病假,事假,公假,喪假,其他', '假別，以逗號分隔'],
+  ['LEAVE_TYPES', '病假,事假,公假,喪假,生理假,心理調適假,其他', '假別，以逗號分隔'],
   ['PROOF_TYPES', '病假', '需附證明的假別（未附時老師端會提示，可事後補上傳）'],
   ['RULES_TEXT', DEFAULT_RULES, '實習請假規則（顯示給學生）'],
   ['STUDENT_LIFF_ID', '', '學生專區 LIFF ID（建立圖文選單用）'],
@@ -312,6 +317,23 @@ function loadSettings(db) {
   db.all('settings').forEach(function (r) { if (r.id) s[r.id] = str(r.value); });
   return s;
 }
+/** setup 時調整舊設定（v1.10.0 請假規則）：規則文字仍是舊版預設原文就換成新版；假別清單補上生理假、心理調適假。回傳說明文字 */
+function migrateSettings(db) {
+  var msgs = [], rec = function (k) { return byId(db, 'settings', k); };
+  var r = rec('RULES_TEXT');
+  if (r && str(r.value) === str(LEGACY_RULES)) { r.value = DEFAULT_RULES; db.update('settings', r); msgs.push('實習請假規則（RULES_TEXT）已更新為新版規則文字'); }
+  else if (r && /1:2/.test(str(r.value))) msgs.push('實習請假規則（RULES_TEXT）曾修改過，未自動更新；請到「教師專區 › 系統設定」改成新版規則（任一假別 1:1 補實習、六週超過 5 天不及格）');
+  var t = rec('LEAVE_TYPES');
+  if (t) {
+    var list = csvList(t.value), add = ['生理假', '心理調適假'].filter(function (x) { return list.indexOf(x) < 0; });
+    if (add.length) {
+      var at = list.indexOf('其他'); if (at < 0) at = list.length;
+      list.splice.apply(list, [at, 0].concat(add)); t.value = list.join(','); db.update('settings', t);
+      msgs.push('假別（LEAVE_TYPES）已加入：' + add.join('、'));
+    }
+  }
+  return msgs;
+}
 function parseGeofences(text) {
   return str(text).split(/[;\n]/).map(function (seg) {
     var p = seg.split(',').map(function (x) { return parseFloat(x); });
@@ -324,7 +346,8 @@ function publicConfig(S) {
     siteName: S.SITE_NAME, programName: S.PROGRAM_NAME, version: APP_VERSION, geofences: parseGeofences(S.GEOFENCES), maxAccuracy: num(S.MAX_ACCURACY_M, 200),
     workStart: S.WORK_START, workEnd: S.WORK_END, meeting: S.MEETING, lunch: S.LUNCH, dayHours: num(S.DAY_HOURS, 8),
     lateUnitMin: num(S.LATE_UNIT_MIN, 10), lateUnitHours: num(S.LATE_UNIT_HOURS, 1), lateWarn: num(S.LATE_WARN_COUNT, 3), lateStop: num(S.LATE_STOP_COUNT, 8),
-    leaveFree: num(S.LEAVE_FREE_HOURS, 16), leaveRatio: num(S.LEAVE_MAKEUP_RATIO, 2), leaveExempt: csvList(S.LEAVE_EXEMPT_TYPES), makeupMaxDays: num(S.MAKEUP_MAX_DAYS, 10),
+    leaveRate: leaveRate(S), specialTypes: csvList(S.SPECIAL_LEAVE_TYPES), specialFreeDays: num(S.SPECIAL_LEAVE_FREE_DAYS, 3),
+    blockWeeks: blockWeeks(S), blockMaxDays: num(S.LEAVE_BLOCK_MAX_DAYS, 5), blockExempt: csvList(S.LEAVE_BLOCK_EXEMPT_TYPES), makeupMaxDays: num(S.MAKEUP_MAX_DAYS, 10),
     urgentDeadline: S.URGENT_LEAVE_DEADLINE, storeCoords: S.STORE_COORDS === 'Y',
     leaveTypes: csvList(S.LEAVE_TYPES), proofTypes: csvList(S.PROOF_TYPES), rules: S.RULES_TEXT,
     makeupKinds: MAKEUP_KINDS, reportKinds: REPORT_KINDS, resourceSections: RESOURCE_SECTIONS, videoCompletePct: videoPct(S),
@@ -403,20 +426,86 @@ function finalize(r) {
   return r;
 }
 
+/* ---------------- 請假規則（v1.10.0） ---------------- */
+function leaveRate(S) { var r = num(S.LEAVE_MAKEUP_RATE, 1); return r >= 0 ? r : 1; }
+function blockWeeks(S) { var w = Math.round(num(S.LEAVE_BLOCK_WEEKS, 6)); return w > 0 ? w : 6; }
+function daysBetween(a, b) { var p = a.split('-'), q = b.split('-'); return Math.round((Date.UTC(+q[0], +q[1] - 1, +q[2]) - Date.UTC(+p[0], +p[1] - 1, +p[2])) / 86400000); }
+/** 某日落在第幾個單位（0 = 前六週，1 = 後六週…）；開始日以前算第一個單位 */
+function blockIndexOf(start, date, weeks) { if (!isDate(start) || !isDate(date)) return 0; return Math.max(0, Math.floor(daysBetween(start, date) / (weeks * 7))); }
+function blockLabel(i, weeks) { var w = weeks === 6 ? '六' : String(weeks); return i === 0 ? '前' + w + '週' : i === 1 ? '後' + w + '週' : '第 ' + (i + 1) + ' 個' + w + '週'; }
+function mdOf(d) { var p = str(d).split('-'); return p.length === 3 ? +p[1] + '/' + +p[2] : d; }
+/** 網頁先更新、後端還是舊版時，設定裡沒有新的請假欄位：補上預設值，畫面不會出錯 */
+function leaveCfg(c) {
+  if (!c) return c;
+  if (c.leaveRate === undefined) c.leaveRate = 1;
+  if (!c.specialTypes) c.specialTypes = ['公假', '喪假'];
+  if (c.specialFreeDays === undefined) c.specialFreeDays = 3;
+  if (!c.blockWeeks) c.blockWeeks = 6;
+  if (c.blockMaxDays === undefined) c.blockMaxDays = 5;
+  if (!c.blockExempt) c.blockExempt = ['生理假', '心理調適假'];
+  return c;
+}
+/** 這筆請假核准後的影響（學生申請、老師審核時預覽；c 為 publicConfig，L 為目前的 ledger，hours 為這筆的時數） */
+function leaveImpact(c, L, type, hours, date) {
+  leaveCfg(c);
+  var special = c.specialTypes.indexOf(type) >= 0, dayH = c.dayHours || 8, maxH = c.blockMaxDays * dayH;
+  var free = special ? Math.max(0, Math.min(hours, c.specialFreeDays * dayH - (L.specialHours || 0))) : 0;
+  var counted = !special && c.blockExempt.indexOf(type) < 0;
+  var i = blockIndexOf(L.blockStart, date, c.blockWeeks), blk = (L.blocks || [])[i] || { hours: 0 };
+  var after = round1(blk.hours + (counted ? hours : 0));
+  return { special: special, free: round1(free), makeup: round1((hours - free) * c.leaveRate), counted: counted, label: blockLabel(i, c.blockWeeks),
+    before: blk.hours, after: after, afterDays: round1(after / dayH), maxDays: c.blockMaxDays, fail: after > maxH, wasFail: blk.hours > maxH };
+}
+/** 預覽文字（HTML，type 已跳脫）。回傳 { html, level } */
+function leaveImpactText(c, L, type, hours, date, escFn) {
+  var x = leaveImpact(c, L, type, hours, date), t = escFn ? escFn(type) : type, parts = [];
+  parts.push(x.makeup ? '需補實習 <b>' + x.makeup + '</b> 小時（1:' + c.leaveRate + '）' + (x.free ? '，其中 ' + x.free + ' 小時為特殊假別免補' : '') : '特殊假別免補實習（每梯次至多 ' + c.specialFreeDays + ' 天，已用 ' + round1(((L.specialHours || 0) + x.free) / (c.dayHours || 8)) + ' 天）');
+  if (!x.counted) parts.push(t + '不計入六週請假上限');
+  else if (x.fail && !x.wasFail) parts.push('<b>' + x.label + '請假將累計 ' + x.afterDays + ' 天，超過 ' + x.maxDays + ' 天，實習成績以不及格計</b>');
+  else if (x.fail) parts.push(x.label + '請假已超過 ' + x.maxDays + ' 天（累計 ' + x.afterDays + ' 天），實習成績以不及格計');
+  else parts.push(x.label + '請假累計 ' + x.afterDays + ' 天（超過 ' + x.maxDays + ' 天即不及格）');
+  return { html: parts.join('；'), level: x.fail ? 'stop' : x.makeup ? 'warn' : 'info', impact: x };
+}
+
 /** 依規則計算整個實習期間的遲到、扣分、補實習時數與警示 */
 function computeLedger(S, st, days, approvedLeaves, makeups) {
-  var L = { lateCount: 0, lateHours: 0, deduct: 0, leaveHours: 0, leaveMakeup: 0, assigned: 0, adjust: 0, required: 0, doneByPunch: 0, doneManual: 0, done: 0, remaining: 0, requiredDays: 0, pendingIssues: 0, alerts: [], level: '' };
+  var L = { lateCount: 0, lateHours: 0, deduct: 0, leaveHours: 0, specialHours: 0, specialFree: 0, leaveMakeup: 0, failGrade: false, blockStart: '', blocks: [], assigned: 0, adjust: 0, required: 0, doneByPunch: 0, doneManual: 0, done: 0, remaining: 0, requiredDays: 0, pendingIssues: 0, alerts: [], level: '' };
   var warn = num(S.LATE_WARN_COUNT, 3), stop = num(S.LATE_STOP_COUNT, 8), ded = num(S.LATE_DEDUCT_POINTS, 1);
-  var dayH = num(S.DAY_HOURS, 8), exempt = csvList(S.LEAVE_EXEMPT_TYPES);
+  var dayH = num(S.DAY_HOURS, 8);
   days.forEach(function (d) {
     if (d.flags.indexOf('late') >= 0) { L.lateCount++; L.lateHours += d.lateHours; }
     if (d.flags.indexOf('extra') >= 0) L.doneByPunch += d.hours;
     if (d.problem && !d.handled) L.pendingIssues++;
   });
   L.deduct = Math.max(0, L.lateCount - warn) * ded;
-  approvedLeaves.forEach(function (l) { if (exempt.indexOf(l.leaveType) < 0) L.leaveHours += leaveHoursOf(S, l); });
-  L.leaveHours = round1(L.leaveHours);
-  L.leaveMakeup = round1(Math.max(0, L.leaveHours - num(S.LEAVE_FREE_HOURS, 16)) * num(S.LEAVE_MAKEUP_RATIO, 2));
+  /* v1.10.0 請假規則：
+   * 一、任一假別都要補實習，1:1；特殊假別（公假、喪假）每梯次至多 SPECIAL_LEAVE_FREE_DAYS 天得不補。
+   * 二、以實習開始日起每 LEAVE_BLOCK_WEEKS 週為一單位，單位內請假累計超過 LEAVE_BLOCK_MAX_DAYS 天 → 實習成績不及格（不論是否補實習）；
+   *     特殊假別與 LEAVE_BLOCK_EXEMPT_TYPES（生理假、心理調適假）不計。 */
+  var special = csvList(S.SPECIAL_LEAVE_TYPES), blockExempt = csvList(S.LEAVE_BLOCK_EXEMPT_TYPES);
+  var wk = blockWeeks(S), maxH = num(S.LEAVE_BLOCK_MAX_DAYS, 5) * dayH;
+  var leaveDates = approvedLeaves.map(function (l) { return l.date; }).filter(isDate).sort();
+  L.blockStart = isDate(st && st.startDate) ? st.startDate : leaveDates[0] || ''; // 未填實習開始日時，以第一筆請假日起算
+  L.specialHours = 0; L.blocks = [];
+  approvedLeaves.forEach(function (l) {
+    var h = leaveHoursOf(S, l);
+    L.leaveHours += h;
+    if (special.indexOf(l.leaveType) >= 0) { L.specialHours += h; return; }
+    if (blockExempt.indexOf(l.leaveType) >= 0) return;
+    var i = blockIndexOf(L.blockStart, l.date, wk);
+    while (L.blocks.length <= i) L.blocks.push(null);
+    L.blocks[i] = L.blocks[i] || 0; L.blocks[i] += h;
+  });
+  /* 至少列出前、後兩個單位（12 週）；之後的單位（例如實習結束後才請假）有請假才列出 */
+  var nb = Math.max(2, L.blocks.length);
+  L.blocks = Array.apply(null, Array(nb)).map(function (_, i) {
+    var from = L.blockStart ? addDays(L.blockStart, i * wk * 7) : '', hrs = round1(L.blocks[i] || 0);
+    return { index: i, label: blockLabel(i, wk), from: from, to: from ? addDays(from, wk * 7 - 1) : '', hours: hrs, days: round1(hrs / dayH), over: hrs > maxH };
+  });
+  L.leaveHours = round1(L.leaveHours); L.specialHours = round1(L.specialHours);
+  L.specialFree = round1(Math.min(L.specialHours, num(S.SPECIAL_LEAVE_FREE_DAYS, 3) * dayH));
+  L.leaveMakeup = round1(Math.max(0, L.leaveHours - L.specialFree) * leaveRate(S));
+  L.failGrade = L.blocks.some(function (x) { return x.over; });
   makeups.forEach(function (m) {
     var h = num(m.hours, 0);
     if (m.kind === '指定補時') L.assigned += h; else if (m.kind === '時數調整') L.adjust += h; else if (m.kind === '已補登記') L.doneManual += h;
@@ -431,8 +520,15 @@ function computeLedger(S, st, days, approvedLeaves, makeups) {
   var maxD = num(S.MAKEUP_MAX_DAYS, 10);
   if (L.requiredDays > maxD) L.alerts.push({ level: 'stop', text: '應補實習 ' + L.requiredDays + ' 天，超過 ' + maxD + ' 天（兩週），依規定不予補時並終止實習' });
   else if (L.requiredDays > maxD * 0.7) L.alerts.push({ level: 'warn', text: '應補實習 ' + L.requiredDays + ' 天，接近 ' + maxD + ' 天上限' });
-  if (L.leaveHours > num(S.LEAVE_FREE_HOURS, 16)) L.alerts.push({ level: 'info', text: '請假累計 ' + L.leaveHours + ' 小時，超過 ' + S.LEAVE_FREE_HOURS + ' 小時部分 ×' + S.LEAVE_MAKEUP_RATIO + ' 補實習 = ' + L.leaveMakeup + ' 小時' });
-  L.level = L.alerts.some(function (a) { return a.level === 'stop'; }) ? 'stop' : L.alerts.some(function (a) { return a.level === 'warn'; }) ? 'warn' : '';
+  var maxDays = num(S.LEAVE_BLOCK_MAX_DAYS, 5), notCounted = special.concat(blockExempt).join('、');
+  L.blocks.forEach(function (x) {
+    var span = x.label + (x.from ? '（' + mdOf(x.from) + '–' + mdOf(x.to) + '）' : '');
+    if (x.over) L.alerts.push({ level: 'fail', text: span + '請假累計 ' + x.days + ' 天，超過 ' + maxDays + ' 天，依規定不論是否補實習，實習成績以不及格計' });
+    else if (maxDays >= 1 && x.hours >= (maxDays - 1) * dayH && x.hours > 0) L.alerts.push({ level: 'warn', text: span + '請假已累計 ' + x.days + ' 天，超過 ' + maxDays + ' 天實習成績將以不及格計' + (notCounted ? '（' + notCounted + '不計）' : '') });
+  });
+  if (L.specialHours > L.specialFree) L.alerts.push({ level: 'info', text: '特殊假別（' + special.join('、') + '）累計 ' + round1(L.specialHours / dayH) + ' 天，超過 ' + S.SPECIAL_LEAVE_FREE_DAYS + ' 天的部分需補實習' });
+  if (L.leaveMakeup > 0) L.alerts.push({ level: 'info', text: '請假累計 ' + L.leaveHours + ' 小時' + (L.specialFree ? '（特殊假別 ' + L.specialFree + ' 小時免補）' : '') + '，需補實習 ' + L.leaveMakeup + ' 小時（1:' + leaveRate(S) + '）' });
+  L.level = L.alerts.some(function (a) { return a.level === 'stop'; }) ? 'stop' : L.failGrade ? 'fail' : L.alerts.some(function (a) { return a.level === 'warn'; }) ? 'warn' : '';
   L.lateHours = round1(L.lateHours); L.assigned = round1(L.assigned); L.adjust = round1(L.adjust); L.doneManual = round1(L.doneManual);
   return L;
 }
@@ -1038,7 +1134,8 @@ var ACTIONS = {
     db.update('leaves', l);
     var s = byId(db, 'students', l.studentId), L = s ? ledgerOf(db, env, S, s) : null;
     if (s && s.lineUserId) env.notify([s.lineUserId], '【請假審核結果】' + l.date + ' ' + l.period + ' ' + l.leaveType + '：' + l.status + (l.reviewNote ? '\n意見：' + l.reviewNote : '') +
-      (L && l.status === LEAVE_STATUS.APPROVED ? '\n目前請假累計 ' + L.leaveHours + ' 小時' + (L.leaveMakeup ? '，需補實習 ' + L.leaveMakeup + ' 小時（超過 ' + S.LEAVE_FREE_HOURS + ' 小時部分 ×' + S.LEAVE_MAKEUP_RATIO + '）' : '（' + S.LEAVE_FREE_HOURS + ' 小時內免補）') : ''));
+      (L && l.status === LEAVE_STATUS.APPROVED ? '\n目前請假累計 ' + L.leaveHours + ' 小時，需補實習 ' + L.leaveMakeup + ' 小時' + (L.specialFree ? '（特殊假別 ' + L.specialFree + ' 小時免補）' : '') +
+        L.alerts.filter(function (x) { return x.level === 'fail' || x.level === 'warn' && /請假/.test(x.text); }).map(function (x) { return '\n' + (x.level === 'fail' ? '⛔ ' : '⚠️ ') + x.text; }).join('') : ''));
     var v = leaveView(S, l); v.ledger = L; return v;
   },
 
@@ -1233,7 +1330,7 @@ function handleAction(db, env, ctx, action, params) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { handleAction: handleAction, redeemDownload: redeemDownload, computeDay: computeDay, SCHEMA: SCHEMA, DEFAULT_SETTINGS: DEFAULT_SETTINGS, youtubeId: youtubeId };
+if (typeof module !== 'undefined') module.exports = { handleAction: handleAction, migrateSettings: migrateSettings, computeLedger: computeLedger, leaveImpact: leaveImpact, leaveImpactText: leaveImpactText, redeemDownload: redeemDownload, computeDay: computeDay, SCHEMA: SCHEMA, DEFAULT_SETTINGS: DEFAULT_SETTINGS, youtubeId: youtubeId };
 
 /* 記憶體資料庫（展示版與測試用） */
 function createMemDb(seed) {
@@ -1727,20 +1824,22 @@ function flagPills(day) {
   }).join(' ');
 }
 function statusPill(s) { var c = { '待審核': 'warn', '核准': 'ok', '駁回': 'bad', '已取消': 'mute', '待處理': 'warn', '已認定': 'ok', '已裁決': 'info', '指定補時': 'warn', '免計遲到': 'mute', '時數調整': 'info', '已補登記': 'ok', '已看完': 'ok', '已開啟': 'info', '未開啟': 'mute' }[s] || 'mute'; return '<span class="pill ' + c + '">' + esc(s) + '</span>'; }
-function levelPill(L) { return L.level === 'stop' ? '<span class="pill bad">中止實習</span>' : L.level === 'warn' ? '<span class="pill warn">警示</span>' : ''; }
+function levelPill(L) { var p = []; if (L.level === 'stop') p.push('<span class="pill bad">中止實習</span>'); if (L.failGrade) p.push('<span class="pill bad">成績不及格</span>'); if (!p.length && L.level === 'warn') p.push('<span class="pill warn">警示</span>'); return p.join(' '); }
 function alertsHtml(L) {
   if (!L || !L.alerts.length) return '';
-  return L.alerts.map(function (a) { return '<div class="alert ' + a.level + '">' + (a.level === 'stop' ? '⛔ ' : a.level === 'warn' ? '⚠️ ' : 'ℹ️ ') + esc(a.text) + '</div>'; }).join('');
+  return L.alerts.map(function (a) { return '<div class="alert ' + (a.level === 'fail' ? 'stop' : a.level) + '">' + (a.level === 'stop' || a.level === 'fail' ? '⛔ ' : a.level === 'warn' ? '⚠️ ' : 'ℹ️ ') + esc(a.text) + '</div>'; }).join('');
 }
 /** 補實習計算明細 */
 function ledgerHtml(L, cfg) {
+  leaveCfg(cfg);
   var row = function (k, v, note, cls) { return '<tr class="' + (cls || '') + '"><td>' + k + '</td><td class="num">' + v + '</td><td class="small muted">' + (note || '') + '</td></tr>'; };
   return '<table class="t ledger"><tbody>' +
     row('遲到', L.lateCount + ' 次', '超過 ' + cfg.lateWarn + ' 次起每次扣態度分；超過 ' + cfg.lateStop + ' 次中止實習') +
     row('態度分數扣分', L.deduct ? '−' + L.deduct + ' 分' : '0', '') +
     row('遲到補時', L.lateHours + ' h', '每 ' + cfg.lateUnitMin + ' 分鐘（含未滿）計 ' + cfg.lateUnitHours + ' 小時') +
-    row('請假累計', L.leaveHours + ' h', cfg.leaveFree + ' 小時（兩天）內免補' + (cfg.leaveExempt.length ? '；不計：' + esc(cfg.leaveExempt.join('、')) : '')) +
-    row('請假補時', L.leaveMakeup + ' h', '超過部分 ×' + cfg.leaveRatio) +
+    row('請假累計', L.leaveHours + ' h', '任一假別都要補實習' + (L.specialHours ? '；特殊假別（' + esc(cfg.specialTypes.join('、')) + '）' + L.specialHours + ' h，其中 ' + L.specialFree + ' h 免補（每梯次至多 ' + cfg.specialFreeDays + ' 天）' : '')) +
+    row('請假補時', L.leaveMakeup + ' h', '1:' + cfg.leaveRate + (L.specialFree ? '（扣除特殊假別免補 ' + L.specialFree + ' h）' : '')) +
+    (L.blocks || []).map(function (x) { return row(x.label + '請假', '<span class="' + (x.over ? 'warnnum' : '') + '">' + x.days + ' 天</span>', (x.from ? mdOf(x.from) + '–' + mdOf(x.to) + '；' : '') + '超過 ' + cfg.blockMaxDays + ' 天實習成績以不及格計' + (x.over ? '（<b>已超過</b>）' : '') + '；' + esc(cfg.specialTypes.concat(cfg.blockExempt).join('、')) + '不計'); }).join('') +
     (L.assigned ? row('老師指定補時', L.assigned + ' h', '缺席、早退等') : '') +
     (L.adjust ? row('特殊情事調整', (L.adjust > 0 ? '+' : '') + L.adjust + ' h', '與學校老師討論結果') : '') +
     row('<b>應補合計</b>', '<b>' + L.required + ' h</b>', '約 ' + L.requiredDays + ' 天；超過 ' + cfg.makeupMaxDays + ' 天（兩週）將終止實習', 'sum') +
@@ -2144,14 +2243,14 @@ function tabReport() {
   $$('#rpSub button').forEach(function (b) { b.onclick = function () { RP_SUB = b.dataset.s; render(); window.scrollTo(0, 0); }; });
   return RP_SUB === 'leaves' ? tabLeaves() : attendanceView();
 }
-var LEVEL_RANK = { stop: 0, warn: 1, '': 2 };
+var LEVEL_RANK = { stop: 0, fail: 1, warn: 2, '': 3 };
 async function attendanceView() {
   RANGE = RANGE || presetRange('month');
-  var c = C();
+  var c = leaveCfg(C());
   $('#rpt').innerHTML = '<div class="card"><div class="filters"><div class="seg" id="pre"><button data-k="week">本週</button><button data-k="month">本月</button><button data-k="last30">近30天</button></div>' +
     '<input type="date" class="in" id="rFrom" value="' + RANGE[0] + '"> – <input type="date" class="in" id="rTo" value="' + RANGE[1] + '"><button class="btn sm" id="rGo">查詢</button><span class="grow"></span>' +
     '<button class="btn sm ghost" id="rXlsx">📊 匯出總表（Excel）</button></div>' +
-    '<p class="small muted" style="margin:8px 0 0">「應到」到「請假」是查詢區間的次數；「累計遲到」之後是整個實習期間的補實習計算：應補 = 遲到補時 + 請假補時（超過 ' + c.leaveFree + 'h 的部分 ×' + c.leaveRatio + '）+ 老師指定 ± 特殊調整；已補 = 假日或實習結束後回院打卡 + 登記。應補超過 ' + c.makeupMaxDays + ' 天將終止實習。點選學生可看明細並處理。</p></div>' +
+    '<p class="small muted" style="margin:8px 0 0">「應到」到「請假」是查詢區間的次數；「累計遲到」之後是整個實習期間的補實習計算：應補 = 遲到補時 + 請假補時（任一假別 1:' + c.leaveRate + '，特殊假別每梯次 ' + c.specialFreeDays + ' 天內免補）+ 老師指定 ± 特殊調整；已補 = 假日或實習結束後回院打卡 + 登記。應補超過 ' + c.makeupMaxDays + ' 天將終止實習；前、後' + c.blockWeeks + '週內請假各超過 ' + c.blockMaxDays + ' 天，實習成績以不及格計。點選學生可看明細並處理。</p></div>' +
     '<div id="rBody">' + loadingHtml() + '</div>' +
     '<div class="card"><div class="filters"><h2 class="grow" style="margin:0">補實習登記紀錄</h2><div class="seg" id="mkF">' + [''].concat(c.makeupKinds).map(function (k) { return '<button data-k="' + k + '" class="' + (MK_KIND === k ? 'on' : '') + '">' + (k || '全部') + '</button>'; }).join('') + '</div></div><div id="mkBody" class="scroll" style="margin-top:10px">' + loadingHtml() + '</div></div>';
   $$('#pre button').forEach(function (b) { b.onclick = function () { RANGE = presetRange(b.dataset.k); attendanceView(); }; });
@@ -2181,9 +2280,9 @@ function numOr(v) { var n = parseFloat(v); return isNaN(n) ? v : n; }
 /** 匯出 Excel：總表（區間次數＋整個實習期間的補實習）、每日明細、補實習登記，共三張工作表 */
 async function exportAttendance(r, range) {
   var alertText = function (L) { return L.alerts.map(function (a) { return a.text; }).join('；'); };
-  var sum = [['學號', '姓名', '學校', '領域', '應到', '正常', '遲到', '早退', '缺卡', '缺席', '請假', '實習時數', '累計遲到', '態度扣分', '遲到補時(h)', '請假累計(h)', '請假補時(h)', '指定補時(h)', '調整(h)', '應補(h)', '應補天數', '已補(h)', '尚需(h)', '待處理', '警示']].concat(r.rows.map(function (x) {
+  var sum = [['學號', '姓名', '學校', '領域', '應到', '正常', '遲到', '早退', '缺卡', '缺席', '請假', '實習時數', '累計遲到', '態度扣分', '遲到補時(h)', '請假累計(h)', '特殊假別(h)', '請假補時(h)', '前六週請假(天)', '後六週請假(天)', '成績不及格', '指定補時(h)', '調整(h)', '應補(h)', '應補天數', '已補(h)', '尚需(h)', '待處理', '警示']].concat(r.rows.map(function (x) {
     var s = x.summary, L = x.ledger;
-    return [x.student.id, x.student.name, x.student.school, x.student.domain, s.expected, s.ok, s.late, s.early, s.missing, s.absent, s.leave, s.hours, L.lateCount, L.deduct, L.lateHours, L.leaveHours, L.leaveMakeup, L.assigned, L.adjust, L.required, L.requiredDays, L.done, L.remaining, L.pendingIssues, alertText(L)];
+    return [x.student.id, x.student.name, x.student.school, x.student.domain, s.expected, s.ok, s.late, s.early, s.missing, s.absent, s.leave, s.hours, L.lateCount, L.deduct, L.lateHours, L.leaveHours, L.specialHours || 0, L.leaveMakeup, ((L.blocks || [])[0] || {}).days || 0, ((L.blocks || [])[1] || {}).days || 0, L.failGrade ? '是' : '', L.assigned, L.adjust, L.required, L.requiredDays, L.done, L.remaining, L.pendingIssues, alertText(L)];
   }));
   var det = [['學號', '姓名', '日期', '簽到', '簽退', '時數', '狀態', '遲到(分)', '遲到補時(h)', '早退(分)']];
   r.rows.forEach(function (x) { x.days.forEach(function (d) { det.push([x.student.id, x.student.name, d.date, d.inTime, d.outTime, d.hours, d.status, d.lateMin || '', d.lateHours || '', d.earlyMin || '']); }); });
@@ -2289,10 +2388,9 @@ function reviewForm(l, decision) {
     '<button class="btn block ' + (decision === '核准' ? 'ok' : 'danger') + '" id="rvGo" style="margin-top:14px">確認' + decision + '</button>', async function (b, close) {
       $('#rvGo', b).onclick = function () { busy($('#rvGo', b), async function () { await api('reviewLeave', { id: l.id, decision: decision, note: $('#rvN', b).value }); toast('已' + decision, 'ok'); close(); tabLeaves(); refreshBadges(); }).catch(function () { }); };
       try {
-        var L = (await api('report', { studentId: l.studentId, from: ME.now.date, to: ME.now.date })).rows[0].ledger, c = C();
-        var counted = c.leaveExempt.indexOf(l.leaveType) < 0, after = counted ? Math.round((L.leaveHours + l.hours) * 10) / 10 : L.leaveHours;
-        var mk = Math.round(Math.max(0, after - c.leaveFree) * c.leaveRatio * 10) / 10, add = Math.round((mk - L.leaveMakeup) * 10) / 10;
-        $('#rvInfo', b).innerHTML = (decision === '核准' ? '<div class="alert ' + (add ? 'warn' : 'info') + '">目前請假累計 ' + L.leaveHours + ' h' + (counted ? '，核准後 ' + after + ' h。' + (add ? '依規定新增補實習 <b>' + add + '</b> 小時（請假補時共 ' + mk + ' h）。' : '仍在 ' + c.leaveFree + ' 小時免補範圍內。') : '；' + esc(l.leaveType) + '不計入。') + '</div>' : '') +
+        var L = (await api('report', { studentId: l.studentId, from: ME.now.date, to: ME.now.date })).rows[0].ledger, c = leaveCfg(C());
+        var im = leaveImpactText(c, L, l.leaveType, l.hours, l.date, esc);
+        $('#rvInfo', b).innerHTML = (decision === '核准' ? '<div class="alert ' + im.level + '">核准後：' + im.html + '。</div>' : '') +
           (l.needProof && decision === '核准' ? '<div class="alert warn">尚未附' + esc(l.leaveType) + '證明，可先核准並請學生事後補上傳。</div>' : '') + alertsHtml(L);
       } catch (e) { $('#rvInfo', b).innerHTML = ''; }
     });
@@ -2561,7 +2659,7 @@ async function tabSettings() {
     var r = await api('getSettings');
     var groups = [['基本資訊', ['SITE_NAME', 'PROGRAM_NAME']], ['梯次與登入', ['CURRENT_COHORTS', 'DOMAINS', 'REQUIRE_BIND_CODE']], ['院區與時間', ['GEOFENCES', 'MAX_ACCURACY_M', 'STORE_COORDS', 'WORK_START', 'MEETING', 'WORK_END', 'LUNCH', 'DAY_HOURS', 'WORKDAYS']],
       ['遲到規則', ['LATE_GRACE_MIN', 'LATE_UNIT_MIN', 'LATE_UNIT_HOURS', 'LATE_WARN_COUNT', 'LATE_DEDUCT_POINTS', 'LATE_STOP_COUNT']],
-      ['請假與補實習規則', ['LEAVE_TYPES', 'LEAVE_FREE_HOURS', 'LEAVE_MAKEUP_RATIO', 'LEAVE_EXEMPT_TYPES', 'MAKEUP_MAX_DAYS', 'URGENT_LEAVE_DEADLINE', 'PROOF_TYPES', 'RULES_TEXT']],
+      ['請假與補實習規則', ['LEAVE_TYPES', 'LEAVE_MAKEUP_RATE', 'SPECIAL_LEAVE_TYPES', 'SPECIAL_LEAVE_FREE_DAYS', 'LEAVE_BLOCK_WEEKS', 'LEAVE_BLOCK_MAX_DAYS', 'LEAVE_BLOCK_EXEMPT_TYPES', 'MAKEUP_MAX_DAYS', 'URGENT_LEAVE_DEADLINE', 'PROOF_TYPES', 'RULES_TEXT']],
       ['學習影片', ['VIDEO_COMPLETE_PCT']],
       ['LINE 串接與圖文選單', ['LINE_LOGIN_CHANNEL_ID', 'MESSAGING_ACCESS_TOKEN', 'STUDENT_LIFF_ID', 'TEACHER_LIFF_ID', 'RICHMENU_IMAGE_BASE', 'RICHMENU_ID']]];
     var byKey = {}; r.settings.forEach(function (s) { byKey[s.id] = s; });
