@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手機展示版 v1.10.0｜新光醫院職能治療實習 LINE</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<script>window.__demoHolder = true;</script>
+<style>
+/* VOICE 簡潔、清楚，給報告投影用
+   IDEA 一支手機：從 LINE 聊天室點圖文選單，打開真正的操作頁
+   PICTURE 手機本身（聊天室＋圖文選單＋LIFF 頁）
+   COLOUR 白底、深藍灰主色；聊天室用 LINE 常見的灰藍底
+   LAYOUT 左側簡短說明、右側大手機；窄螢幕只留手機 */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F3F5F8;color:#1F2D3A;font:16px/1.55 'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif}
+.wrap{min-height:100vh;display:flex;gap:64px;align-items:center;justify-content:center;padding:24px}
+.side{width:340px;display:flex;flex-direction:column;gap:16px}
+.side .org{font-size:14px;color:#B35A0F;font-weight:700}
+.side h1{font-size:30px;line-height:1.25;margin:0;color:#34495E}
+.side p{margin:0;font-size:15px;color:#5A6875}
+.side ol{margin:0;padding-left:22px;font-size:15px;color:#33414E;display:flex;flex-direction:column;gap:6px}
+.side button{align-self:flex-start;border:0;background:#E3E8EE;color:#34495E;border-radius:8px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+.phone{width:410px;height:min(860px,calc(100vh - 48px));border-radius:46px;background:#141A21;padding:12px;box-shadow:0 30px 60px rgba(31,45,58,.22);flex:none}
+.scr{position:relative;width:100%;height:100%;border-radius:35px;overflow:hidden;background:#8FA6C4;display:flex;flex-direction:column}
+/* 聊天室 */
+.top{background:#2F3A46;color:#fff;display:flex;align-items:center;gap:10px;padding:16px 14px 12px;flex:none}
+.top .bk{font-size:22px;line-height:1;opacity:.85}
+.top .nm{font-weight:700;font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ic{font-size:13px;opacity:.7}
+.chat{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px}
+.day{align-self:center;background:rgba(0,0,0,.18);color:#fff;font-size:12px;border-radius:10px;padding:2px 10px}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.av{flex:none;width:36px;height:36px;border-radius:50%;background:#34495E;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.bub{background:#fff;border-radius:4px 16px 16px 16px;padding:9px 12px;font-size:14.5px;line-height:1.55;max-width:270px;color:#1F2D3A}
+.tm{font-size:11px;color:#EEF2F7;align-self:flex-end}
+.me{justify-content:flex-end}
+.me .bub{background:#C9E8A8;border-radius:16px 4px 16px 16px}
+.menu{flex:none;background:#fff}
+.menu .rm{position:relative;display:block;width:100%}
+.menu img{display:block;width:100%;height:auto}
+.menu .hit{position:absolute;top:0;bottom:0;width:33.333%;border:0;background:transparent;cursor:pointer;padding:0}
+.menu .hit:hover,.menu .hit:focus-visible{background:rgba(255,255,255,.14);outline:none}
+.menu .bar{display:flex;align-items:center;border-top:1px solid #E4E8EC;height:42px;font-size:14px;color:#5A6875}
+.menu .bar span{flex:1;text-align:center}
+.menu .bar i{font-style:normal;width:46px;text-align:center;border-right:1px solid #E4E8EC;line-height:42px}
+/* LIFF 頁 */
+.liff{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s ease}
+.liff.on{transform:none}
+.lh{flex:none;display:flex;align-items:center;height:48px;padding:6px 8px 0;border-bottom:1px solid #E6EAEE;background:#fff}
+.lh button{border:0;background:none;font-size:20px;width:40px;height:40px;cursor:pointer;color:#34495E}
+.lh .tt{flex:1;text-align:center;font-weight:700;font-size:15px;color:#1F2D3A}
+.lh .sp{width:40px}
+.liff iframe{flex:1;width:100%;border:0;display:block}
+@media(prefers-reduced-motion:reduce){.liff{transition:none}}
+@media(max-width:860px){.side{display:none}.wrap{padding:0}.phone{width:100%;height:100vh;border-radius:0;padding:0;box-shadow:none}.scr{border-radius:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="side">
+<div class="org">新光吳火獅紀念醫院・職能治療實習</div>
+<h1>從 LINE 聊天室開始</h1>
+<p>這是實習生和老師在 LINE 裡實際看到的畫面，可以直接操作。</p>
+<ol>
+<li>點聊天室下方圖文選單的任一格</li>
+<li>「簽到退」直接打卡；「學生專區」看行事曆、請假與紀錄</li>
+<li>行事曆裡的日程表是老師上傳的 PDF，可在 LINE 內逐頁看</li>
+<li>點左上角 ✕ 回到聊天室</li>
+</ol>
+<p style="font-size:13px;color:#6B7A86">展示用的示範資料，打卡、請假等操作都會保留到重新整理為止。</p>
+<button id="reset">還原示範資料</button>
+</div>
+<div class="phone"><div class="scr">
+<div class="top"><span class="bk">‹</span><span class="nm">新光醫院職能治療實習</span><span class="ic">☰</span></div>
+<div class="chat" id="chat">
+<span class="day">今天</span>
+<div class="msg"><span class="av">OT</span><div class="bub">陳怡君您好！<br>我是新光醫院職能治療實習。<br>歡迎來到新光醫院職能治療實習！<br>未來簽到退、實習相關事項將會於此官方帳號公布執行<br>請各位實習生可先熟悉操作使用方式哦！<br><br>以下為<br>電腦版學生專區：<a href="https://liff.line.me/2012967365-G7QvNInW" style="color:#2E6BC6;word-break:break-all">https://liff.line.me/2012967365-G7QvNInW</a><br>電腦版教師專區：<a href="https://liff.line.me/2012967365-Vk5Un3y2" style="color:#2E6BC6;word-break:break-all">https://liff.line.me/2012967365-Vk5Un3y2</a><br>若需使用電腦登入，請使用此連結<br><br>祝大家可以順利完成實習！</div><span class="tm">上午 8:00</span></div>
+<div class="msg"><span class="av">OT</span><div class="bub">📅 115-1 前兩週教學活動與教學日程表已上傳，請到「學生專區 › 行事曆」查看。</div><span class="tm">上午 8:01</span></div>
+</div>
+<div class="menu">
+<div class="rm"><img src="richmenu.png" alt="圖文選單：臨床教師專區、簽到退、學生專區">
+<button class="hit" style="left:0" data-go="teacher" aria-label="臨床教師專區"></button>
+<button class="hit" style="left:33.333%" data-go="quick" aria-label="簽到退"></button>
+<button class="hit" style="left:66.666%" data-go="student" aria-label="學生專區"></button></div>
+<div class="bar"><i>⌨</i><span>選單 ▾</span></div>
+</div>
+<div class="liff" id="liff"><div class="lh"><button id="close" aria-label="關閉">✕</button><span class="tt" id="lt"></span><span class="sp"></span></div><iframe id="lf" title="LINE 內開啟的頁面" allow="geolocation"></iframe></div>
+</div></div>
+</div>
+<script>
+{
+const P={teacher:['教師專區','teacher.html'],quick:['簽到退','student.html?tab=quick'],student:['學生專區','student.html?tab=calendar']};
+const lf=document.getElementById('lf'),lv=document.getElementById('liff'),lt=document.getElementById('lt');
+document.querySelectorAll('.hit').forEach(b=>b.onclick=()=>{const p=P[b.dataset.go];lt.textContent=p[0];lf.src=p[1];lv.classList.add('on');});
+document.getElementById('close').onclick=()=>{lv.classList.remove('on');setTimeout(()=>{lf.src='about:blank';},300);};
+document.getElementById('reset').onclick=()=>location.reload();
+}
+</script>
+</body>
+</html>
